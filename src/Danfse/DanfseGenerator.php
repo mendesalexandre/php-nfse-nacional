@@ -18,7 +18,11 @@ final class TcpdfSemLink extends TCPDF
 {
     public function setTcpdfLink(bool $enabled): void
     {
-        $this->tcpdflink = $enabled;
+        // O TCPDF 7 (fachada sobre tc-lib-pdf) não tem mais a propriedade
+        // nem o link: atribuir criaria propriedade dinâmica (deprecated no PHP 8.2+).
+        if (property_exists($this, 'tcpdflink')) {
+            $this->tcpdflink = $enabled;
+        }
     }
 }
 
@@ -131,6 +135,7 @@ final class DanfseGenerator
      */
     private function garantirBarcode2D(): void
     {
+        // TCPDF 7 não tem mais esse arquivo: o write2DBarcode usa o tc-lib-barcode.
         if (class_exists(\TCPDF2DBarcode::class)) {
             return;
         }

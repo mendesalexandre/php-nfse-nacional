@@ -5,6 +5,18 @@ versionamento conforme [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Alterado
+
+- **Compatibilidade com TCPDF 7** (`tecnickcom/tcpdf` `^6.7 || ^7.0`). As versões 6.x têm
+  alerta de segurança (PKSA-2q83) que o Composer bloqueia por padrão. Com o TCPDF 7 as fontes
+  precisam ser geradas na instalação: ver "Fontes do DANFSe com TCPDF 7" no README.
+- `TcpdfSemLink::setTcpdfLink()` só altera `tcpdflink` quando a propriedade existe (o TCPDF 7
+  não tem mais o link no rodapé); evita criar propriedade dinâmica, *deprecated* no PHP 8.2+.
+- **DANFSe:** logos (NFS-e e logo do prestador) passados ao TCPDF como conteúdo (`'@' . bytes`)
+  em vez de caminho, via `DanfseLayout::imagemParaPdf()`. O TCPDF 7 só lê arquivos locais do
+  diretório corrente, do script, do temporário e de `K_ALLOWED_PATHS`; com a biblioteca no
+  `vendor/` e o script em outra pasta a geração falhava com "Unable to read image file".
+
 ## [0.48.2] — 2026-11-23
 
 ### Corrigido

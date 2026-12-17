@@ -183,6 +183,20 @@ final class DanfseLayout
         return $cm * 10.0;
     }
 
+    /**
+     * Imagem no formato `'@' . bytes` aceito por `TCPDF::Image()` (6 e 7).
+     *
+     * O TCPDF 7 só lê arquivos locais do diretório corrente, do diretório do
+     * script, do temporário e de `K_ALLOWED_PATHS`: passar o caminho do logo
+     * (pasta da biblioteca no vendor ou logo customizado) falha com
+     * "Unable to read image file". Se não conseguir ler, devolve o caminho.
+     */
+    public static function imagemParaPdf(string $caminho): string
+    {
+        $conteudo = @file_get_contents($caminho);
+        return ($conteudo === false || $conteudo === '') ? $caminho : '@' . $conteudo;
+    }
+
     // ============ Helpers de formatação ============
 
     /**

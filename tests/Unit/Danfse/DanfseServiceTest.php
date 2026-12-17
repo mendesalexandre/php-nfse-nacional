@@ -31,6 +31,24 @@ final class DanfseServiceTest extends TestCase
         self::assertGreaterThan(5_000, strlen($pdf));
     }
 
+    public function test_gera_pdf_com_diretorio_corrente_fora_da_biblioteca(): void
+    {
+        // O TCPDF 7 só lê arquivos locais do diretório corrente/script/temp e de
+        // K_ALLOWED_PATHS: o logo do vendor precisa ir como conteúdo, não caminho.
+        $cwd = getcwd();
+        self::assertNotFalse($cwd);
+        chdir('/');
+        try {
+            foreach ([DanfseVersao::V1, DanfseVersao::V2] as $versao) {
+                $pdf = (new DanfseService())->gerarDoXml($this->xmlAutorizado(), null, $versao);
+                self::assertStringStartsWith('%PDF-', $pdf);
+                self::assertStringContainsString('/Subtype /Image', $pdf);
+            }
+        } finally {
+            chdir($cwd);
+        }
+    }
+
     public function test_gerarDeDados_aceita_dados_parseados(): void
     {
         $service = new DanfseService();
