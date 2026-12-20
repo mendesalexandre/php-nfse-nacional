@@ -638,7 +638,7 @@ $custom = new DanfseCustomizacao(
                            'Para autenticidade consulte https://...',  // opcional, max 2000 chars
     destacarRetencoes:    true,                       // opcional, default false
     canhoto:              TipoCanhoto::PreenchidoAutomaticamente, // opcional, já é o default — passe null pra não renderizar
-    exibirValoresIbsCbs:  null,                        // opcional, default null (decide pela dCompet)
+    exibirValoresIbsCbs:  null,                        // opcional, null: exibe no V2; V1 decide pela dCompet
 );
 
 $pdf = $nfse->danfseLocal($xmlAutorizado, $custom);
@@ -650,7 +650,7 @@ $pdf = $nfse->danfseLocal($xmlAutorizado, $custom);
 | `observacoesAdicionais` | Concatenado ao bloco INFORMAÇÕES COMPLEMENTARES (após o `<xOutInf>` do XML) | 2000 chars |
 | `destacarRetencoes` | Pinta de amarelo os campos de retenção efetiva (leiaute V2) | flag opt-in, default `false` |
 | `canhoto` | Rodapé "Data de Cientificação / Identificação e Assinatura / Nº NFS-e-Chave NFS-e" (item 2.1.13, Anexo I) | Default `TipoCanhoto::PreenchidoAutomaticamente` (o leiaute marca como "Opcional", mas o portal nacional sempre inclui — v0.41.0+, inclusive sem passar nenhuma `DanfseCustomizacao`). `TipoCanhoto::EmBranco` = assinatura física. `null` = não renderiza |
-| `exibirValoresIbsCbs` | Valores do bloco "TRIBUTAÇÃO IBS / CBS" e das colunas "Total do IBS/CBS" / "VALOR LÍQUIDO DA NFS-e + IBS/CBS" (bloco VALOR TOTAL DA NFS-E) | `null` (default) = decide pela `dCompet` (ver nota abaixo); `true`/`false` força independente da competência |
+| `exibirValoresIbsCbs` | Valores do bloco "TRIBUTAÇÃO IBS / CBS" e das colunas "Total do IBS/CBS" / "VALOR LÍQUIDO DA NFS-e + IBS/CBS" (bloco VALOR TOTAL DA NFS-E) | `null` (default) = exibe no V2, por competência no V1; `true`/`false` força o detalhe; totais são preservados |
 
 > **`destacarRetencoes` — conferência de retenções.** Quando `true`, o leiaute V2 destaca em amarelo os campos de retenção **de fato**, ajudando o contador a validar os valores retidos na fonte:
 > - **ISSQN** (`Retenção do ISSQN` + `ISSQN Apurado`) — só se `tpRetISSQN` for `2` (Retido pelo Tomador) ou `3` (Retido pelo Intermediário) **e** valor > 0;
@@ -667,17 +667,12 @@ $pdf = $nfse->danfseLocal($xmlAutorizado, $custom);
 > nunca é impresso fisicamente. "Nº NFS-e / Chave NFS-e" sempre vem
 > preenchido nos dois modos.
 
-> **`exibirValoresIbsCbs` — regra transitória da Reforma Tributária.** O
-> grupo `<IBSCBS>` pode já estar sendo **enviado** no DPS (via
-> `Config::$incluirIbsCbs = true`, pra não ser rejeitado quando o SEFIN
-> passar a exigir) sem que o DANFSe o **destaque** — são decisões
-> independentes. Sem override (`null`, default), o SDK compara a
-> `dCompet` da NFS-e contra `DanfseLayout::DATA_INICIO_DESTAQUE_IBSCBS`
-> (`2027-01-01`): antes disso os campos do bloco "TRIBUTAÇÃO IBS / CBS" e
-> as duas colunas de total saem como `-` (o bloco em si continua presente
-> — é estrutura fixa da NT 008), a partir dela saem com valor real. Isso
-> reflete a regra oficial `vTotNF = vLiq` (2026) vs. `vTotNF = vLiq + vCBS
-> + vIBSTot` (2027+). Use `true`/`false` pra forçar independente da data.
+> **`exibirValoresIbsCbs`:** no V2, o padrão exibe os dados presentes no XML,
+> inclusive em 2026, conforme a NT 008 v1.03.01. O V1 legado mantém o corte
+> de competência em 2027. `true`/`false` controla os detalhes nos dois layouts;
+> os totais autorizados são preservados. Sem IBS/CBS na DPS, o total final do
+> V2 usa `vLiq`. Para operações 99, o V2 seleciona o DANFSe Especial e seus
+> grupos específicos. Veja [a revisão das notas técnicas](docs/notas-tecnicas-2026.md).
 
 > **Logo institucional NFSe NÃO pode ser substituído** — é obrigatório no cabeçalho conforme item 2.2.4 da NT 008/2026. O logo do prestador é renderizado em espaço dedicado dentro do bloco PRESTADOR.
 

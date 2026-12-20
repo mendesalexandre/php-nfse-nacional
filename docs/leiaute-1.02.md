@@ -85,3 +85,11 @@ serve à validação estrutural e à geração do DANFSe.
 O pacote oficial `esquemas-xsd-producao-restrita-20261208.zip` foi conferido contra
 `docs/schemas/1.02/`, sem diferenças no conteúdo dos XSDs.
 SHA-256 do ZIP: `1674752917cda3f7d7ba318c4550e2dd9a1c5af93009680f24f42616db4529e3`.
+
+## Validação complementar de locações e NT 008
+
+Em 20/12/2026 também foram autorizadas, consultadas e canceladas em homologação
+quatro locações: imóvel residencial, comercial, copropriedade e bem móvel.
+Os XMLs passaram no XSD 1.02 e geraram PDFs locais. Veja os
+[resultados e o escopo das NT 008–011](notas-tecnicas-2026.md).
+Condomínio e as demais operações não foram autorizados nesse teste.

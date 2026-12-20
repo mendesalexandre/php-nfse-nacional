@@ -32,6 +32,10 @@ use PhpNfseNacional\Exceptions\NfseException;
  * Em caso de evento de cancelamento aplicado, o XML pode trazer também o
  * grupo <eventos> — não usado pelo gerador (a tarja "CANCELADA" é controlada
  * por cStat=101/102 ou pelo flag manual).
+ *
+ * @phpstan-import-type ImovelDanfse from DanfseDados
+ * @phpstan-import-type BemDanfse from DanfseDados
+ * @phpstan-import-type CondominioDanfse from DanfseDados
  */
 final class DanfseXmlParser
 {
@@ -91,6 +95,10 @@ final class DanfseXmlParser
             cancelada: $cancelada,
             substituida: false, // determinado externamente via consulta de eventos
             homologacao: $homologacao,
+            imovel: $this->extrairImovel($xpath),
+            bensMoveis: $this->extrairBensMoveis($xpath),
+            condominio: $this->extrairCondominio($xpath),
+            simplesNacional: $this->extrairSimplesNacional($xpath),
         );
     }
 
@@ -169,7 +177,8 @@ final class DanfseXmlParser
             'cep' => $this->texto($xpath, '//n:infNFSe/n:emit/n:enderNac/n:CEP'),
             'opta_simples' => $opSimpNac,
             'regime_especial' => $regEspTrib,
-            'regime_apuracao_sn' => null,
+            'regime_apuracao_sn' => $this->texto($xpath, '//n:DPS/n:infDPS/n:prest/n:regTrib/n:regApTribSN'),
+            'regime_apuracao_ibscbs_sn' => $this->texto($xpath, '//n:DPS/n:infDPS/n:prest/n:regTrib/n:regApIBSCBSSN'),
         ];
     }
 
@@ -201,17 +210,21 @@ final class DanfseXmlParser
     }
 
     /**
-     * Bloco DESTINATÁRIO DA OPERAÇÃO — fica em IBSCBS/dest no leiaute.
-     * Quando ausente, retornamos os dados do tomador (a NT 008 prevê o
-     * texto "O DESTINATÁRIO É O PRÓPRIO TOMADOR/ADQUIRENTE" — controlado
-     * por {@see DanfseDados::destinatarioIgualTomador}).
+     * Destinatário em infDPS/dest na 1.02 e IBSCBS/dest no leiaute anterior.
+     * indDest=0 indica o próprio tomador; sem indicador nem identificação,
+     * o bloco é apresentado como não identificado.
      *
      * @param array<string, string|null> $tomador
      * @return array<string, string|null>
      */
     private function extrairDestinatario(DOMXPath $xpath, array $tomador): array
     {
-        $destPath = '//n:DPS/n:infDPS/n:IBSCBS/n:dest';
+        $indDest = $this->texto($xpath, '//n:DPS/n:infDPS/n:indDest');
+        if ($indDest === '0') {
+            return $tomador;
+        }
+        $destPath = $xpath->evaluate('boolean(//n:DPS/n:infDPS/n:dest)') === true
+            ? '//n:DPS/n:infDPS/n:dest' : '//n:DPS/n:infDPS/n:IBSCBS/n:dest';
         $cnpj = $this->texto($xpath, $destPath . '/n:CNPJ');
         $cpf = $this->texto($xpath, $destPath . '/n:CPF');
 
@@ -277,6 +290,7 @@ final class DanfseXmlParser
             'descricao_tributacao_nacional' => $this->texto($xpath, '//n:infNFSe/n:xTribNac'),
             'codigo_tributacao_municipal' => $this->texto($xpath, $servPath . '/n:cServ/n:cTribMun'),
             'descricao_tributacao_municipal' => $this->texto($xpath, '//n:infNFSe/n:xTribMun'),
+            'codigo_atividade_simples' => $this->texto($xpath, '//n:DPS/n:infDPS/n:serv/n:cServ/n:cAtvSN'),
             'codigo_nbs' => $this->texto($xpath, $servPath . '/n:cServ/n:cNBS'),
             'descricao_nbs' => $this->texto($xpath, '//n:infNFSe/n:xNBS'),
             'descricao_servico' => $this->texto($xpath, $servPath . '/n:cServ/n:xDescServ'),
@@ -301,8 +315,7 @@ final class DanfseXmlParser
             'beneficio_municipal' => $this->texto($xpath, $valPath . '/n:tpBM'),
             'calculo_bm' => $this->float($xpath, $valPath . '/n:vCalcBM'),
             // vDedRed/vDR (leiaute de produção) → vAjusteBC/vAjusteBCISSQN (NT 009, 20/10/2026)
-            'total_deducoes_reducoes' => $this->float($xpath, $valPath . '/n:vDedRed/n:vDR')
-                ?? $this->float($xpath, $valPath . '/n:vAjusteBC/n:vAjusteBCISSQN'),
+            'total_deducoes_reducoes' => $this->somarAjustesIssqn($xpath),
             'desconto_incondicionado' => $this->float($xpath, $valPath . '/n:vDescCondIncond/n:vDescIncond'),
             'base_calculo_issqn' => $this->float($xpath, '//n:infNFSe/n:valores/n:vBC'),
             'aliquota_aplicada' => $this->float($xpath, '//n:infNFSe/n:valores/n:pAliqAplic'),
@@ -400,15 +413,20 @@ final class DanfseXmlParser
             // (NT 008 tabela 2.4.5; XSD: "vTotNF = vLiq em 2026, vLiq + vCBS +
             // vIBSTot a partir de 2027"). Lido direto do XML, NUNCA recalculado
             // (somar vLiq + IBS/CBS em 2026 dava um valor a mais que o SEFIN).
-            // Sem `<IBSCBS>` o campo não existe e o portal mostra "R$ 0,00" —
-            // fica null aqui, a camada de exibição aplica o 0,00.
-            'valor_liquido_mais_ibscbs' => $this->float($xpath, $totPath . '/n:vTotNF'),
+            // NT 008 v1.03.01: sem IBSCBS no DPS, o total reflete vLiq.
+            'valor_liquido_mais_ibscbs' => $this->float($xpath, $totPath . '/n:vTotNF')
+                ?? ($xpath->evaluate('boolean(//n:DPS/n:infDPS/n:IBSCBS)') === false ? $vLiq : null),
             'issqn_apurado' => $this->float($xpath, '//n:infNFSe/n:valores/n:vISSQN'),
             // Insumos de "Exclusões e Reduções da BC" (fórmula do gerador oficial
             // da RFB): vCalcDR (leiaute novo: vCalcAjusteBCISSQN) e vCalcReeRepRes.
             'v_calc_dr' => $this->float($xpath, '//n:infNFSe/n:valores/n:vCalcDR')
                 ?? $this->float($xpath, '//n:infNFSe/n:valores/n:vCalcAjusteBCISSQN'),
-            'v_calc_ree_rep_res' => $this->float($xpath, '//n:infNFSe/n:IBSCBS/n:valores/n:vCalcReeRepRes'),
+            // Ajuste de locação já proporcionalizado pela SEFIN; não somar as parcelas brutas do DPS.
+            'v_calc_ajuste_bc_loc_imoveis' => $this->float($xpath, '//n:infNFSe/n:IBSCBS/n:valores/n:vCalcAjusteBCLocImoveis'),
+            'v_calc_ajuste_bc_ibscbs' => $this->float($xpath, '//n:infNFSe/n:IBSCBS/n:valores/n:vCalcAjusteBCIBSCBS'),
+            'v_calc_ree_rep_res' => $this->float($xpath, '//n:infNFSe/n:IBSCBS/n:valores/n:vCalcReeRepRes')
+                ?? $this->float($xpath, '//n:infNFSe/n:IBSCBS/n:valores/n:vCalcAjusteBCIBSCBS'),
+            'ajuste_bc_com_ext' => $this->float($xpath, $dpsValPath . '/n:vAjusteBC/n:vAjusteBCIBSCBSComExt'),
             // Totais aproximados Lei 12.741/2012 (Transparência Fiscal).
             // Declaratórios — vêm do DPS <pTotTrib>.
             'valor_total_tributos_federais' => $this->float($xpath, $vTotTribPath . '/n:vTotTribFed'),
@@ -440,9 +458,94 @@ final class DanfseXmlParser
         ];
     }
 
-    private function texto(DOMXPath $xpath, string $expr): ?string
+    private function somarAjustesIssqn(DOMXPath $xpath): ?float
     {
-        $list = $xpath->query($expr);
+        $declarado = $this->float($xpath, '//n:DPS/n:infDPS/n:valores/n:vAjusteBC/n:vAjusteBCISSQN');
+        $calculado = $this->float($xpath, '//n:infNFSe/n:valores/n:vCalcAjusteBCISSQN');
+        if ($declarado !== null || $calculado !== null) {
+            return ($declarado ?? 0.0) + ($calculado ?? 0.0);
+        }
+        return $this->float($xpath, '//n:DPS/n:infDPS/n:valores/n:vDedRed/n:vDR')
+            ?? $this->float($xpath, '//n:infNFSe/n:valores/n:vCalcDR');
+    }
+
+    /** @return ImovelDanfse */
+    private function extrairImovel(DOMXPath $xpath): array
+    {
+        $path = '//n:DPS/n:infDPS/n:IBSCBS/n:imovel';
+        if ($xpath->evaluate('boolean(' . $path . ')') !== true) {
+            return [];
+        }
+        $unidades = [];
+        foreach ($xpath->query($path . '/n:gUnidImob') ?: [] as $node) {
+            $endereco = [];
+            foreach (['xLgr', 'nro', 'xCpl', 'xBairro', 'CEP'] as $campo) {
+                $valor = $this->texto($xpath, 'n:end/n:' . $campo, $node);
+                if ($valor !== null) {
+                    $endereco[] = $valor;
+                }
+            }
+            $unidades[] = ['cib' => $this->texto($xpath, 'n:cCIB', $node),
+                'endereco' => $endereco === [] ? null : implode(', ', $endereco),
+                'inscricao' => $this->texto($xpath, 'n:inscImobFisc', $node)];
+        }
+        return ['codigo_municipio' => $this->texto($xpath, $path . '/n:cMun'),
+            'vencimento' => $this->texto($xpath, $path . '/n:gLocacao/n:dVencOrig'),
+            'percentual' => $this->float($xpath, $path . '/n:gLocacao/n:pCopropriedade'),
+            'total' => $this->float($xpath, $path . '/n:gLocacao/n:vTotOper'),
+            'desconto_incondicionado' => $this->float($xpath, $path . '/n:gLocacao/n:vDescIncondTot'),
+            'desconto_condicionado' => $this->float($xpath, $path . '/n:gLocacao/n:vDescCondTot'),
+            'unidades' => $unidades];
+    }
+
+    /** @return list<BemDanfse> */
+    private function extrairBensMoveis(DOMXPath $xpath): array
+    {
+        $bens = [];
+        foreach ($xpath->query('//n:DPS/n:infDPS/n:IBSCBS/n:bensMoveis') ?: [] as $node) {
+            $bens[] = ['ncm' => $this->texto($xpath, 'n:cNCMBemMovel', $node),
+                'descricao' => $this->texto($xpath, 'n:xNCMBemMovel', $node),
+                'quantidade' => $this->texto($xpath, 'n:qtdNCMBemMovel', $node)];
+        }
+        return $bens;
+    }
+
+    /** @return CondominioDanfse */
+    private function extrairCondominio(DOMXPath $xpath): array
+    {
+        $path = '//n:DPS/n:infDPS/n:IBSCBS/n:condominios';
+        if ($xpath->evaluate('boolean(' . $path . ')') !== true) {
+            return [];
+        }
+        $grupos = [];
+        foreach (['cobrancas' => ['gCobranca', 'tpCobranca', 'xTpCobranca', 'vCobranca'],
+            'descontos' => ['gDesconto', 'tpDesconto', 'xTpDesconto', 'vDesconto']] as $grupo => [$tag, $tipo, $descricao, $valor]) {
+            $itens = [];
+            foreach ($xpath->query($path . '/n:' . $tag) ?: [] as $node) {
+                $itens[] = ['tipo' => $this->texto($xpath, 'n:' . $tipo, $node),
+                    'descricao' => $this->texto($xpath, 'n:' . $descricao, $node),
+                    'valor' => $this->float($xpath, 'n:' . $valor, $node)];
+            }
+            $grupos[$grupo] = $itens;
+        }
+        return ['vencimento' => $this->texto($xpath, $path . '/n:dVencOrig'),
+            'cobrancas' => $grupos['cobrancas'], 'descontos' => $grupos['descontos']];
+    }
+
+    /** @return array<string, scalar|null> */
+    private function extrairSimplesNacional(DOMXPath $xpath): array
+    {
+        $base = '//n:infNFSe/n:IBSCBS';
+        return ['receita_bruta' => $this->float($xpath, $base . '/n:valores/n:vReceitaBrutaSN'),
+            'p_ibs' => $this->float($xpath, $base . '/n:totCIBS/n:gTribSN/n:pIBSSN'),
+            'v_ibs' => $this->float($xpath, $base . '/n:totCIBS/n:gTribSN/n:vIBSSN'),
+            'p_cbs' => $this->float($xpath, $base . '/n:totCIBS/n:gTribSN/n:pCBSSN'),
+            'v_cbs' => $this->float($xpath, $base . '/n:totCIBS/n:gTribSN/n:vCBSSN')];
+    }
+
+    private function texto(DOMXPath $xpath, string $expr, ?\DOMNode $contexto = null): ?string
+    {
+        $list = $xpath->query($expr, $contexto);
         $node = $list !== false ? $list->item(0) : null;
         if ($node === null) {
             return null;
@@ -451,9 +554,9 @@ final class DanfseXmlParser
         return $valor !== '' ? $valor : null;
     }
 
-    private function float(DOMXPath $xpath, string $expr): ?float
+    private function float(DOMXPath $xpath, string $expr, ?\DOMNode $contexto = null): ?float
     {
-        $v = $this->texto($xpath, $expr);
+        $v = $this->texto($xpath, $expr, $contexto);
         return $v !== null ? (float) $v : null;
     }
 

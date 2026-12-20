@@ -10,6 +10,12 @@ namespace PhpNfseNacional\Danfse;
  *
  * Cada array segue a estrutura visual de um bloco do Anexo I da NT.
  * Campos ausentes no XML vêm como `null` — o gerador renderiza "-" no PDF.
+ *
+ * @phpstan-type UnidadeDanfse array{cib: ?string, endereco: ?string, inscricao: ?string}
+ * @phpstan-type ImovelDanfse array{codigo_municipio?: ?string, vencimento?: ?string, percentual?: ?float, total?: ?float, desconto_incondicionado?: ?float, desconto_condicionado?: ?float, unidades?: list<UnidadeDanfse>}
+ * @phpstan-type BemDanfse array{ncm: ?string, descricao: ?string, quantidade: ?string}
+ * @phpstan-type CobrancaDanfse array{tipo: ?string, descricao: ?string, valor: ?float}
+ * @phpstan-type CondominioDanfse array{vencimento?: ?string, cobrancas?: list<CobrancaDanfse>, descontos?: list<CobrancaDanfse>}
  */
 final class DanfseDados
 {
@@ -25,6 +31,10 @@ final class DanfseDados
      * @param array<string, scalar|null> $tributacaoIbsCbs    Bloco "TRIBUTAÇÃO IBS / CBS"
      * @param array<string, scalar|null> $valorTotal     Bloco "VALOR TOTAL DA NFS-E"
      * @param array<string, string|null> $informacoesComplementares Bloco "INFORMAÇÕES COMPLEMENTARES"
+     * @param ImovelDanfse $imovel Dados do DANFSe Especial
+     * @param list<BemDanfse> $bensMoveis Dados do DANFSe Especial
+     * @param CondominioDanfse $condominio Dados do DANFSe Especial
+     * @param array<string, scalar|null> $simplesNacional Totais do Simples Nacional
      * @param string|null                $qrCodeUrl     URL completa pro QR Code (consulta pública)
      * @param bool                       $cancelada     true se NFS-e cancelada (cStat 101/102) — exibe marca d'água
      * @param bool                       $substituida   true se NFS-e foi substituída — marca d'água "SUBSTITUÍDA"
@@ -46,7 +56,16 @@ final class DanfseDados
         public readonly bool $cancelada,
         public readonly bool $substituida = false,
         public readonly bool $homologacao = false,
+        public readonly array $imovel = [],
+        public readonly array $bensMoveis = [],
+        public readonly array $condominio = [],
+        public readonly array $simplesNacional = [],
     ) {}
+
+    public function isEspecial(): bool
+    {
+        return str_starts_with($this->servico['codigo_tributacao_nacional'] ?? '', '99');
+    }
 
     public function chave(): ?string
     {

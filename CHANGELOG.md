@@ -5,6 +5,37 @@ versionamento conforme [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.52.0] — 2026-12-20
+
+### Adicionado
+
+- DANFSe Especial no layout V2 para operações 99, conforme o Anexo II da
+  NT 008 v1.03.01: imóveis/copropriedade, bens móveis e condomínios, com
+  limites de apresentação e marcador de continuação.
+- Leitura de regime, atividade e totais do Simples Nacional e bloco próprio
+  para optantes, sem emitir campos ausentes do XSD atual.
+- Matriz de suporte das NT 008–011 e PDFs oficiais atualizados. Via (NT 010)
+  e Digi (NT 011) ainda não têm módulos de emissão.
+
+### Corrigido
+
+- Total de ajustes ISSQN soma parcelas declarada e calculada; ajustes de
+  IBS/CBS consideram o consolidado da SEFIN, locações e comércio exterior
+  sem duplicar valores. Sem IBS/CBS na DPS, o total final do V2 usa `vLiq`.
+- V2 destaca IBS/CBS também em 2026 conforme a NT 008 atualizada, mantendo
+  o override explícito e o comportamento do layout V1 legado.
+- Destinatário no leiaute 1.02: `indDest=0` e grupo `infDPS/dest`.
+
+### Validação
+
+- Quatro locações autorizadas, consultadas, baixadas e canceladas em
+  homologação: residencial, comercial, copropriedade e bem móvel. XMLs
+  validados no XSD 1.02 e DANFSe V1/V2 gerados; nenhum envio em produção.
+- Fixture anonimizada de copropriedade e regressões de cálculos, DANFSe
+  Especial, limites de listas, Simples Nacional e destaque IBS/CBS.
+- 553 testes, 8.059 asserções; PHPStan nível 8 sem erros, Composer válido e
+  auditoria de dependências sem alertas. Duas depreciações já existentes no PHPUnit.
+
 ## [0.51.0] — 2026-12-20
 
 ### Adicionado

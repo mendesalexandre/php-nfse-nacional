@@ -91,16 +91,10 @@ final class DanfseCustomizacao
         /**
          * Override de quando destacar o DETALHE de IBS/CBS no DANFSe
          * (bloco "TRIBUTAÇÃO IBS/CBS" — CST/cClassTrib, alíquotas, valores
-         * apurados). `null` (default) decide pela `dCompet` da NFS-e:
-         * suprime antes de `DanfseLayout::DATA_INICIO_DESTAQUE_IBSCBS`
-         * (2027-01-01), exibe a partir dela. `true`/`false` força
-         * independente da competência.
-         *
-         * NÃO afeta as colunas "Total do IBS/CBS" / "VALOR LÍQUIDO DA
-         * NFS-e + IBS/CBS" (bloco VALOR TOTAL DA NFS-E) — essas sempre
-         * mostram o valor real (0,00 quando não há IBS/CBS), confirmado
-         * contra DANFSe real do portal nacional (nota sem `<IBSCBS>` no
-         * DPS mostra "R$ 0,00", não "-").
+         * apurados). No V2, `null` (default) exibe os dados presentes no XML,
+         * conforme a NT 008 v1.03.01. No V1 legado, decide pela competência
+         * (2027-01-01). `true`/`false` força o destaque em ambos os layouts.
+         * Não afeta os totais: os valores autorizados são preservados.
          */
         public readonly ?bool $exibirValoresIbsCbs = null,
     ) {

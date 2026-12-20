@@ -319,14 +319,146 @@ final class DanfseGeneratorTest extends TestCase
 
         self::assertStringContainsString('TRIBUTAÇÃO IBS/CBS', $texto);
         self::assertStringContainsString('CST / cClassTrib', $texto);
-        self::assertStringContainsString('Exclusões e Reduções da Base de Cálculo', $texto);
-        self::assertSame('R$ 0,92', $this->valorNaColuna($texto, 'Exclusões e Reduções da Base de Cálculo'));
+        self::assertStringContainsString('Ajustes da Base de Cálculo', $texto);
+        self::assertSame('R$ 0,92', $this->valorNaColuna($texto, 'Ajustes da Base de Cálculo'));
 
         $pdfComBaseIbscbs = (new \PhpNfseNacional\Services\DanfseService())->gerarDoXml($xml);
         self::assertSame(
             'R$ 10,81',
-            $this->valorNaColuna($this->textoDoPdf($pdfComBaseIbscbs), 'Exclusões e Reduções da Base de Cálculo'),
+            $this->valorNaColuna($this->textoDoPdf($pdfComBaseIbscbs), 'Ajustes da Base de Cálculo'),
         );
+    }
+
+    public function test_locacao_copropriedade_soma_ajuste_calculado_sem_duplicar_parcelas_brutas(): void
+    {
+        $xml = file_get_contents(__DIR__ . '/../../fixtures/nfse-locacao-imovel-v1.02.xml');
+        self::assertNotFalse($xml);
+        $dom = new \DOMDocument();
+        self::assertTrue($dom->loadXML($xml));
+        self::assertTrue($dom->schemaValidate(__DIR__ . '/../../../docs/schemas/1.02/NFSe_v1.02.xsd'));
+        $dados = (new DanfseXmlParser())->parse($xml);
+        self::assertSame(15.0, $dados->valorTotal['v_calc_ajuste_bc_loc_imoveis']);
+        self::assertSame(5.0, $dados->valorTotal['desconto_incondicionado']);
+        self::assertSame(80.0, $dados->tributacaoIbsCbs['vbc_apos_exclusoes']);
+        self::assertSame(92.5, $dados->valorTotal['valor_liquido']);
+        $pdf = (new \PhpNfseNacional\Services\DanfseService())->gerarDoXml($xml);
+        $texto = $this->textoDoPdf($pdf);
+        self::assertSame('R$ 20,00', $this->valorNaColuna($texto, 'Ajustes da Base de Cálculo'));
+        self::assertTrue($dados->isEspecial());
+        self::assertTrue($dados->destinatarioIgualTomador());
+        self::assertSame(50.0, $dados->imovel['percentual']);
+        self::assertSame(200.0, $dados->imovel['total']);
+        self::assertStringContainsString('DANFSe Especial', $texto);
+        self::assertStringContainsString('FORNECEDOR', $texto);
+        self::assertStringContainsString('ADQUIRENTE', $texto);
+        self::assertStringContainsString('IMÓVEIS OBJETO DA OPERAÇÃO', $texto);
+        self::assertStringContainsString('RUA EXEMPLO', $texto);
+        self::assertStringNotContainsString('TRIBUTAÇÃO MUNICIPAL', $texto);
+    }
+
+    /** Grupos sintéticos para leitura de DANFSe; não representam autorização fiscal. */
+    private function xmlEspecialComGrupo(string $grupo): string
+    {
+        $xml = file_get_contents(__DIR__ . '/../../fixtures/nfse-locacao-imovel-v1.02.xml');
+        self::assertNotFalse($xml);
+        return preg_replace('~<imovel>.*?</imovel>~s', $grupo, $xml) ?? '';
+    }
+
+    public function test_especial_bens_moveis_limita_dez_registros_e_formata_ncm(): void
+    {
+        $grupo = '';
+        for ($n = 1; $n <= 11; $n++) {
+            $grupo .= '<bensMoveis><cNCMBemMovel>84713012</cNCMBemMovel><xNCMBemMovel>COMPUTADOR ITEM '
+                . $n . '</xNCMBemMovel><qtdNCMBemMovel>1</qtdNCMBemMovel></bensMoveis>';
+        }
+        $xml = str_replace('990301', '990401', $this->xmlEspecialComGrupo($grupo));
+        $dados = (new DanfseXmlParser())->parse($xml);
+        self::assertCount(11, $dados->bensMoveis);
+        $texto = $this->textoDoPdf((new \PhpNfseNacional\Services\DanfseService())->gerarDoXml($xml));
+        self::assertStringContainsString('BENS MÓVEIS OBJETO DA OPERAÇÃO', $texto);
+        self::assertStringContainsString('8471.30.12', $texto);
+        self::assertStringContainsString('COMPUTADOR ITEM 10', $texto);
+        self::assertStringNotContainsString('COMPUTADOR ITEM 11', $texto);
+        self::assertStringContainsString('(...)', $texto);
+    }
+
+    public function test_especial_condominio_limita_cobrancas_e_mostra_descontos(): void
+    {
+        $grupo = '<condominios><dVencOrig>2026-12-20</dVencOrig>';
+        for ($n = 1; $n <= 6; $n++) {
+            $grupo .= '<gCobranca><tpCobranca>99</tpCobranca><xTpCobranca>COBRANCA ITEM '
+                . $n . '</xTpCobranca><vCobranca>20.00</vCobranca></gCobranca>';
+        }
+        $grupo .= '<gDesconto><tpDesconto>1</tpDesconto><xTpDesconto>PONTUALIDADE</xTpDesconto><vDesconto>5.00</vDesconto></gDesconto></condominios>';
+        $xml = str_replace('990301', '990501', $this->xmlEspecialComGrupo($grupo));
+        $dados = (new DanfseXmlParser())->parse($xml);
+        self::assertCount(6, $dados->condominio['cobrancas']);
+        $texto = $this->textoDoPdf((new \PhpNfseNacional\Services\DanfseService())->gerarDoXml($xml));
+        self::assertStringContainsString('OPERAÇÕES DE CONDOMÍNIOS', $texto);
+        self::assertStringContainsString('COBRANCA ITEM 5', $texto);
+        self::assertStringNotContainsString('COBRANCA ITEM 6', $texto);
+        self::assertStringContainsString('PONTUALIDADE', $texto);
+        self::assertStringContainsString('(...)', $texto);
+    }
+
+    public function test_simples_nacional_le_campos_futuros_sem_emitir_no_dps_no_dps(): void
+    {
+        $xml = str_replace('<opSimpNac>1</opSimpNac>', '<opSimpNac>3</opSimpNac>', $this->xmlEspecialComGrupo(''));
+        $xml = str_replace('<vCalcAjusteBCLocImoveis>', '<vReceitaBrutaSN>1234.56</vReceitaBrutaSN><vCalcAjusteBCLocImoveis>', $xml);
+        $xml = str_replace('<totCIBS>', '<totCIBS><gTribSN><pIBSSN>1.00</pIBSSN><vIBSSN>12.34</vIBSSN><pCBSSN>2.00</pCBSSN><vCBSSN>24.69</vCBSSN></gTribSN>', $xml);
+        $dados = (new DanfseXmlParser())->parse($xml);
+        self::assertSame(1234.56, $dados->simplesNacional['receita_bruta']);
+        self::assertSame(24.69, $dados->simplesNacional['v_cbs']);
+        $texto = $this->textoDoPdf((new \PhpNfseNacional\Services\DanfseService())->gerarDoXml($xml));
+        self::assertStringContainsString('SIMPLES NACIONAL', $texto);
+        self::assertStringContainsString('1.234,56', $texto);
+        self::assertStringContainsString('24,69', $texto);
+    }
+
+    public function test_destinatario_explicito_no_nivel_inf_dps_da_102(): void
+    {
+        $xml = str_replace('<indDest>0</indDest>', '<indDest>1</indDest><dest><CPF>98765432100</CPF><xNome>DESTINATARIO EXPLICITO</xNome></dest>', $this->xmlEspecialComGrupo(''));
+        $dados = (new DanfseXmlParser())->parse($xml);
+        self::assertFalse($dados->destinatarioIgualTomador());
+        self::assertSame('98765432100', $dados->destinatario['documento']);
+        $texto = $this->textoDoPdf((new \PhpNfseNacional\Services\DanfseService())->gerarDoXml($xml));
+        self::assertStringContainsString('DESTINATARIO EXPLICITO', $texto);
+    }
+
+    public function test_especial_imoveis_limita_cinco_unidades_e_nao_mostra_bloco_sn_para_nao_optante(): void
+    {
+        $grupo = '<imovel><cMun>3550308</cMun>';
+        for ($n = 1; $n <= 6; $n++) {
+            $grupo .= '<gUnidImob><cCIB>UNIDADE' . $n . '</cCIB><inscImobFisc>INSCRICAO' . $n . '</inscImobFisc></gUnidImob>';
+        }
+        $xml = $this->xmlEspecialComGrupo($grupo . '</imovel>');
+        $dados = (new DanfseXmlParser())->parse($xml);
+        self::assertCount(6, $dados->imovel['unidades']);
+        $texto = $this->textoDoPdf((new \PhpNfseNacional\Services\DanfseService())->gerarDoXml($xml));
+        self::assertStringContainsString('UNIDADE5', $texto);
+        self::assertStringContainsString('INSCRICAO5', $texto);
+        self::assertStringNotContainsString('UNIDADE6', $texto);
+        self::assertStringContainsString('(...)', $texto);
+        self::assertDoesNotMatchRegularExpression('/^\s*SIMPLES NACIONAL\s*$/m', $texto);
+    }
+
+    public function test_ajustes_issqn_somam_parcela_declarada_e_calculada(): void
+    {
+        $xml = $this->xmlAutorizado();
+        $xml = str_replace('<vServPrest>', '<vAjusteBC><vAjusteBCISSQN>7.00</vAjusteBCISSQN></vAjusteBC><vServPrest>', $xml);
+        $xml = str_replace('<vLiq>', '<vCalcAjusteBCISSQN>3.00</vCalcAjusteBCISSQN><vLiq>', $xml);
+        $dados = (new DanfseXmlParser())->parse($xml);
+        self::assertSame(10.0, $dados->tributacaoMunicipal['total_deducoes_reducoes']);
+    }
+
+    public function test_ajuste_ibscbs_consolidado_tem_precedencia_e_com_ext_preserva_sinal(): void
+    {
+        $xml = $this->xmlEspecialComGrupo('');
+        $xml = str_replace('<vCalcAjusteBCLocImoveis>', '<vCalcAjusteBCIBSCBS>30.00</vCalcAjusteBCIBSCBS><vCalcAjusteBCLocImoveis>', $xml);
+        $xml = str_replace('<vServPrest>', '<vAjusteBC><vAjusteBCIBSCBSComExt>-50.00</vAjusteBCIBSCBSComExt></vAjusteBC><vServPrest>', $xml);
+        $texto = $this->textoDoPdf((new \PhpNfseNacional\Services\DanfseService())->gerarDoXml($xml));
+        // abs(5 + 30 - 50), sem somar novamente os 15 da locação.
+        self::assertSame('R$ 15,00', $this->valorNaColuna($texto, 'Ajustes da Base de Cálculo'));
     }
 
     /** Linha imediatamente após a primeira ocorrência do label no texto do PDF. */
@@ -362,25 +494,15 @@ final class DanfseGeneratorTest extends TestCase
     }
 
     // ================================================================
-    // Regra transitória: destaque de IBS/CBS só a partir de 2027
+    // Destaque de IBS/CBS conforme NT 008 v1.03.01.
     // ================================================================
 
-    public function test_ibscbs_suprimido_antes_de_2027(): void
+    public function test_ibscbs_exibido_em_2026_conforme_nt008_10301(): void
     {
-        // Fixture tem dCompet=2026-01-15 e <IBSCBS> completo (vIBSTot=1.04,
-        // vCBS=1.86) — o SDK já pode enviar isso no DPS, mas o DETALHE
-        // (bloco 10: CST/cClassTrib/alíquotas) não é destacado antes da
-        // rampa 2027 da Reforma Tributária. Os TOTAIS (bloco 11) sempre
-        // mostram o valor real (0,00 quando não há IBS/CBS; aqui há, então
-        // mostra 2,90 e vTotNF=32,97 do XML) — confirmado contra DANFSe real do portal
-        // nacional, que nunca esconde esses dois campos com "-".
         $pdf = (new \PhpNfseNacional\Services\DanfseService())->gerarDoXml($this->xmlAutorizado());
         $texto = $this->textoDoPdf($pdf);
-
-        self::assertStringContainsString('TRIBUTAÇÃO IBS/CBS', $texto);
-        self::assertMatchesRegularExpression('/^\s*-\s*\/\s*-/', $this->linhaApos($texto, 'CST / cClassTrib'));
+        self::assertMatchesRegularExpression('/^\s*000\s*\/\s*000001/', $this->linhaApos($texto, 'CST / cClassTrib'));
         self::assertSame('R$ 2,90', $this->valorNaColuna($texto, 'Total do IBS/CBS'));
-        // vTotNF lido do XML (= vLiq em 2026), não vLiq + IBS/CBS.
         self::assertSame('R$ 32,97', $this->valorNaColuna($texto, 'VALOR LÍQUIDO DA NFS-e + IBS/CBS'));
     }
 
@@ -422,13 +544,9 @@ final class DanfseGeneratorTest extends TestCase
         self::assertStringContainsString('2,90', $this->linhaApos($texto, 'Total do IBS/CBS'));
     }
 
-    public function test_ibscbs_total_mostra_zero_quando_nao_ha_gibscbs_real(): void
+    public function test_sem_ibscbs_total_final_usa_vliq_conforme_nt008_10301(): void
     {
-        // Confirmado contra DANFSe real do portal nacional 05/08/2026:
-        // nota sem <IBSCBS> no DPS mostra "R$ 0,00" nos dois campos, não
-        // "-". IMPORTANTE: "VALOR LÍQUIDO + IBS/CBS" fica "R$ 0,00" —
-        // NÃO cai pra "VALOR LÍQUIDO DA NFS-e" sozinho (parecia intuitivo
-        // vLiq+0=vLiq, mas não é isso que o SEFIN faz).
+        // NT 008 v1.03.01: sem IBSCBS no DPS, o total final reflete vLiq.
         $xmlSemIbscbs = preg_replace('#<IBSCBS>.*?</IBSCBS>#s', '', $this->xmlAutorizado());
         self::assertNotNull($xmlSemIbscbs);
 
@@ -436,8 +554,8 @@ final class DanfseGeneratorTest extends TestCase
         $texto = $this->textoDoPdf($pdf);
 
         self::assertSame('R$ 0,00', $this->valorNaColuna($texto, 'Total do IBS/CBS'));
-        self::assertSame('R$ 0,00', $this->valorNaColuna($texto, 'VALOR LÍQUIDO DA NFS-e + IBS/CBS'));
-        // vLiq "normal" continua correto, só o "+IBS/CBS" que fica 0,00
+        self::assertSame('R$ 32,97', $this->valorNaColuna($texto, 'VALOR LÍQUIDO DA NFS-e + IBS/CBS'));
+        // O campo líquido também preserva o valor autorizado.
         self::assertSame('R$ 32,97', $this->valorNaColuna($texto, 'VALOR LÍQUIDO DA NFS-e'));
     }
 }

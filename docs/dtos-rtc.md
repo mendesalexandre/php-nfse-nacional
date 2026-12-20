@@ -148,3 +148,11 @@ Fontes: [Anexo I de 10/12 e XSD de 08/12](https://www.gov.br/nfse/pt-br/bibliote
 versionados em `docs/anexos/` e `docs/schemas/1.02/`. Nos domínios dos enums,
 prevalecem as enumerações do XSD publicado; por exemplo, `TipoDocumentoNacional::Outro`
 é `9` e `TipoAjusteBc` usa os tipos efetivamente permitidos nesse schema.
+
+## Validação complementar de locações e NT 008
+
+Em 20/12/2026 também foram autorizadas, consultadas e canceladas em homologação
+quatro locações: imóvel residencial, comercial, copropriedade e bem móvel.
+Os XMLs passaram no XSD 1.02 e geraram PDFs locais. Veja os
+[resultados e o escopo das NT 008–011](notas-tecnicas-2026.md).
+Condomínio e as demais operações não foram autorizados nesse teste.

@@ -17,7 +17,7 @@ coisa com PHP 8.2+ e suporte a PSR-3/PSR-18.
 
 ## Status
 
-**Versão publicada: [v0.51.0](https://github.com/mendesalexandre/php-nfse-nacional/releases/tag/v0.51.0).**
+**Versão publicada: [v0.52.0](https://github.com/mendesalexandre/php-nfse-nacional/releases/tag/v0.52.0).**
 Requer PHP 8.2+ e TCPDF 7.
 
 Ciclo de vida da NFS-e completo: **emissão, consulta, cancelamento, substituição,
@@ -28,7 +28,7 @@ manifestação, download (com retry), DANFSe NT 008/2026 e Distribuição de DFe
 **PIS/COFINS e retenções federais** (`<tribFed>`), `<tribMun>` completo
 (imunidade, exportação, benefício municipal, exigibilidade suspensa).
 **XSDs oficiais** versionados em `docs/schemas/`. PHPStan level 8 limpo,
-**545 testes verdes**, validado ponta-a-ponta em homologação SEFIN. Pré-1.0 —
+**553 testes verdes**, validado ponta-a-ponta em homologação SEFIN. Pré-1.0 —
 API pode sofrer ajustes minor antes do `1.0.0`; ver [CHANGELOG](CHANGELOG.md).
 
 ## Por que
@@ -59,7 +59,7 @@ API pode sofrer ajustes minor antes do `1.0.0`; ver [CHANGELOG](CHANGELOG.md).
 - **Eventos** (`<atvEvento>`) — shows, conferências, etc.
 - **Endereço internacional** (`<endExt>`) em Tomador e Intermediário —
   exportação, marketplace global, tomador estrangeiro
-- Testes desde o dia 1 — **545 testes verdes** em CI (PHP 8.2–8.5)
+- Testes desde o dia 1 — **553 testes verdes** em CI (PHP 8.2–8.5)
 
 ## Requisitos
 
@@ -72,7 +72,7 @@ API pode sofrer ajustes minor antes do `1.0.0`; ver [CHANGELOG](CHANGELOG.md).
 ## Instalação
 
 ```bash
-composer require mendesalexandre/php-nfse-nacional:^0.51.0
+composer require mendesalexandre/php-nfse-nacional:^0.52.0
 ```
 
 ### Atualização para a v0.49.0
@@ -131,6 +131,17 @@ incluindo comércio exterior, dedução por documentos e operações 99.02 a 99.
 Desde a **v0.51.0**, `DocumentoAjusteBc` e os DTOs de imóveis, bens móveis e
 condomínio permitem preencher esses grupos na 1.02. Veja [a referência com exemplos](docs/dtos-rtc.md)
 e o [gerador local de XML](examples/gerar-dps-rtc.php), que usa dados fictícios e não emite notas.
+
+## DANFSe atualizado e novas notas técnicas
+
+O layout V2 incorpora as adequações da **NT 008 v1.03.01**, incluindo DANFSe
+Especial para operações 99, dados de imóveis/bens móveis/condomínios, ajustes
+na base de cálculo e leitura dos campos do Simples Nacional.
+
+Locações residencial, comercial, com copropriedade e de bem móvel foram
+**autorizadas e canceladas em homologação**, com XML validado no XSD 1.02.
+A **NT 010 (NFS-e Via)** e a **NT 011 (NFS-e Digi)** foram mapeadas e ainda não
+possuem módulos de emissão nesta biblioteca. Veja a [matriz de suporte e os resultados](docs/notas-tecnicas-2026.md).
 
 ## Uso rápido
 

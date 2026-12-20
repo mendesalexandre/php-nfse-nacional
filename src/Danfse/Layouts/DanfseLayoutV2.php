@@ -13,7 +13,7 @@ use PhpNfseNacional\Support\IbgeMunicipios;
 use TCPDF;
 
 /**
- * Strategy de renderização da DANFSe conforme **NT 008/2026 (SE/CGNFS-e v1.0)**.
+ * DANFSe Padrão e Especial conforme NT 008 v1.03.01 (15/12/2026).
  *
  * Layout em A4 retrato com a ordem do Anexo I da NT:
  *   Cabeçalho → DADOS DA NFS-e → PRESTADOR → TOMADOR → DESTINATÁRIO →
@@ -25,14 +25,13 @@ use TCPDF;
  *
  * O canhoto (item 2.1.13) é opcional e não é renderizado por default.
  *
- * **Em refino**: ainda há bugs visuais conhecidos no V2 (label "Indicador
- * Municipal" deveria ser "Inscrição Municipal", "VALOR LÍQUIDO" duplicado
- * quando IBS/CBS zerado, IBS/CBS block sempre visível, totais aproximados
- * embutidos em info complementares). Ver task v0.19.1+ cleanup.
  */
 final class DanfseLayoutV2 implements DanfseLayoutStrategy
 {
+    use DanfseEspecialTrait;
+
     private TCPDF $pdf;
+    private bool $especial = false;
     private float $cursorY = 0.0;
     private ?DanfseCustomizacao $custom = null;
     private bool $destacarRetencoes = false;
@@ -80,10 +79,11 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
     public function renderizar(DanfseDados $dados, TCPDF $pdf, ?DanfseCustomizacao $custom = null): void
     {
         $this->pdf = $pdf;
+        $this->especial = $dados->isEspecial();
         $this->custom = $custom;
         $this->cursorY = 0.0;
         $this->destacarRetencoes = $custom !== null && $custom->destacarRetencoes;
-        $this->exibirIbsCbs = $this->deveExibirIbsCbs($dados, $custom);
+        $this->exibirIbsCbs = $this->deveExibirIbsCbs($custom);
 
         // Borda externa da página (1pt, item 2.2.3)
         $this->pdf->SetLineWidth(self::ESPESSURA_BORDA_MM);
@@ -98,11 +98,15 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
         $this->renderDestinatario($dados);
         $this->renderIntermediario($dados);
         $this->renderServico($dados);
-        $this->renderTributacaoMunicipal($dados);
+        if ($this->especial) {
+            $this->renderDadosOperacaoEspecial($dados);
+        } else {
+            $this->renderTributacaoMunicipal($dados);
+        }
         $this->renderTributacaoFederal($dados);
-        // Bloco sempre presente (estrutura fixa da NT 008) — os VALORES é que
-        // ficam "-" antes de DATA_INICIO_DESTAQUE_IBSCBS (ver deveExibirIbsCbs()).
+        // Bloco sempre presente conforme a NT 008 v1.03.01.
         $this->renderTributacaoIbsCbs($dados);
+        $this->renderSimplesNacional($dados);
         $this->renderValorTotal($dados);
         $this->renderInformacoesComplementares($dados);
         $this->renderCanhoto($dados);
@@ -115,21 +119,14 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
         $this->renderBordaFolha();
     }
 
-    /**
-     * Decide se o bloco/colunas de IBS-CBS destacam valor no DANFSe.
-     * Override explícito (`DanfseCustomizacao::$exibirValoresIbsCbs`)
-     * sempre vence; sem override, decide pela `dCompet` da NFS-e contra
-     * `DanfseLayout::DATA_INICIO_DESTAQUE_IBSCBS` — regra transitória da
-     * rampa da Reforma Tributária (o IBS/CBS pode já estar sendo ENVIADO
-     * no DPS antes disso, só não é destacado no documento auxiliar).
-     */
-    private function deveExibirIbsCbs(DanfseDados $dados, ?DanfseCustomizacao $custom): bool
+    /** O destaque segue a NT 008 v1.03.01, respeitando a customização explícita. */
+    private function deveExibirIbsCbs(?DanfseCustomizacao $custom): bool
     {
         if ($custom !== null && $custom->exibirValoresIbsCbs !== null) {
             return $custom->exibirValoresIbsCbs;
         }
-        $competencia = $dados->identificacao['data_competencia'] ?? null;
-        return $competencia !== null && $competencia >= DanfseLayout::DATA_INICIO_DESTAQUE_IBSCBS;
+        // A NT 008 v1.03.01 não condiciona esses campos ao ano de competência.
+        return true;
     }
 
     // ================================================================
@@ -173,7 +170,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
         $this->setFonte(DanfseLayout::FONTE_TITULO, 'B', DanfseLayout::TAM_CABECALHO_TITULO);
         $this->pdf->SetTextColor(...DanfseLayout::COR_TEXTO);
         $this->pdf->SetXY($xCentro, $y + 1 + $deslocamentoVerticalTitulo);
-        $this->pdf->Cell($larguraCentro, 4, DanfseLayout::TEXTO_DANFSE_TITULO, 0, 0, 'C');
+        $this->pdf->Cell($larguraCentro, 4, $this->especial ? 'DANFSe Especial v1.0' : DanfseLayout::TEXTO_DANFSE_TITULO, 0, 0, 'C');
         $this->pdf->SetXY($xCentro, $y + 4 + $deslocamentoVerticalTitulo);
         $this->pdf->Cell($larguraCentro, 3.5, DanfseLayout::TEXTO_DANFSE_SUBTITULO, 0, 0, 'C');
 
@@ -198,7 +195,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
             . ' - ' . ($dados->prestador['uf'] ?? '-');
         $this->setFonte(DanfseLayout::FONTE_CONTEUDO, '', DanfseLayout::TAM_CABECALHO_MUNICIPIO);
         $this->pdf->SetXY($xDir, $y + 0.5 + $deslocamentoVerticalDireita);
-        $this->pdf->Cell($larguraDir, 3, 'Município: ' . $municipio, 0, 0, 'L');
+        $this->pdf->Cell($larguraDir, 3, $this->especial ? 'Operação Não Sujeita ao ISSQN' : 'Município: ' . $municipio, 0, 0, 'L');
 
         // "Ambiente Gerador" e "Tipo de Ambiente" (item 2.4.3 + tabela 2.4.5
         // do Anexo I, NT 008) são campos do PRÓPRIO XML da NFS-e — `ambGer`
@@ -212,7 +209,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
         // pra bater com a DANFSe do portal nacional.
         $this->setFonte(DanfseLayout::FONTE_CONTEUDO, '', DanfseLayout::TAM_CABECALHO_AMBIENTE);
         $this->pdf->SetXY($xDir, $y + 4 + $deslocamentoVerticalDireita);
-        $this->pdf->Cell($larguraDir, 2.5, 'Ambiente Gerador: ' . ($dados->identificacao['ambiente_gerador'] ?? '-'), 0, 0, 'L');
+        $this->pdf->Cell($larguraDir, 2.5, $this->especial ? '' : 'Ambiente Gerador: ' . ($dados->identificacao['ambiente_gerador'] ?? '-'), 0, 0, 'L');
 
         $this->pdf->SetXY($xDir, $y + 6.5 + $deslocamentoVerticalDireita);
         $this->pdf->Cell($larguraDir, 2.5, 'Tipo de Ambiente: ' . ($dados->identificacao['tpAmb_dps'] ?? '-'), 0, 0, 'L');
@@ -301,7 +298,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
     {
         $p = $dados->prestador;
         $h = 0.63;
-        $this->iniciarBlocoNaLinha(0.30, 5.09, $h, 'PRESTADOR / FORNECEDOR');
+        $this->iniciarBlocoNaLinha(0.30, 5.09, $h, $this->especial ? 'FORNECEDOR' : 'PRESTADOR / FORNECEDOR');
 
         if ($this->custom !== null && $this->custom->temLogoPrestador()) {
             $logoLarguraCm = 4.0;
@@ -331,10 +328,12 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
             }
         }
 
-        $this->renderCelula(5.41, $this->cursorY, 5.09, $h, 'CNPJ / CPF / NIF',
+        $this->renderCelula(5.41, $this->cursorY, $this->especial ? 10.19 : 5.09, $h, 'CNPJ / CPF / NIF',
             DanfseLayout::formatarDocumento($p['documento']));
-        $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Indicador Municipal (Inscrição)',
-            $p['inscricao_municipal'] ?? '-');
+        if (!$this->especial) {
+            $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Indicador Municipal (Inscrição)',
+                $p['inscricao_municipal'] ?? '-');
+        }
         $this->renderCelula(15.62, $this->cursorY, 5.09, $h, 'Telefone',
             DanfseLayout::formatarTelefone($p['telefone']));
         $this->cursorY += $h;
@@ -355,8 +354,16 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
 
         $this->renderCelulaAutoFit(0.30, $this->cursorY, 5.09, $h, 'Simples Nacional na Data de Competência',
             $this->labelSimplesNacional($p['opta_simples'] ?? null));
-        $this->renderCelula(10.51, $this->cursorY, 10.19, $h, 'Regime de Apuração Tributária pelo SN',
-            $p['regime_apuracao_sn'] ?? '-');
+        $regimeSn = match ($p['regime_apuracao_sn'] ?? null) {
+            '1' => 'Federais e ISSQN pelo SN', '2' => 'Federais pelo SN e ISSQN pela NFS-e',
+            '3' => 'Federais e ISSQN pela NFS-e', default => '-',
+        };
+        $regimeIbs = match ($p['regime_apuracao_ibscbs_sn'] ?? null) {
+            '1' => 'IBS e CBS pelo SN', '2' => 'CBS pelo SN e IBS regular',
+            '3' => 'IBS e CBS pelo regime regular', default => '-',
+        };
+        $this->renderCelulaAutoFit(5.41, $this->cursorY, 10.19, $h, 'Regime de Apuração Tributária pelo SN', $regimeSn);
+        $this->renderCelulaAutoFit(15.62, $this->cursorY, 5.09, $h, 'Regime SN para IBS/CBS', $regimeIbs);
         $this->cursorY += $h;
     }
 
@@ -374,11 +381,13 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
         }
 
         $h = 0.63;
-        $this->iniciarBlocoNaLinha(0.30, 5.09, $h, 'TOMADOR / ADQUIRENTE');
-        $this->renderCelula(5.41, $this->cursorY, 5.09, $h, 'CNPJ / CPF / NIF',
+        $this->iniciarBlocoNaLinha(0.30, 5.09, $h, $this->especial ? 'ADQUIRENTE' : 'TOMADOR / ADQUIRENTE');
+        $this->renderCelula(5.41, $this->cursorY, $this->especial ? 10.19 : 5.09, $h, 'CNPJ / CPF / NIF',
             DanfseLayout::formatarDocumento($t['documento']));
-        $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Indicador Municipal (Inscrição)',
-            $t['inscricao_municipal'] ?? '-');
+        if (!$this->especial) {
+            $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Indicador Municipal (Inscrição)',
+                $t['inscricao_municipal'] ?? '-');
+        }
         $this->renderCelula(15.62, $this->cursorY, 5.09, $h, 'Telefone',
             DanfseLayout::formatarTelefone($t['telefone']));
         $this->cursorY += $h;
@@ -415,7 +424,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
 
         $h = 0.63;
         $this->iniciarBlocoNaLinha(0.30, 5.09, $h, 'DESTINATÁRIO DA OPERAÇÃO');
-        $this->renderCelula(5.41, $this->cursorY, 5.09, $h, 'CNPJ / CPF / NIF',
+        $this->renderCelula(5.41, $this->cursorY, $this->especial ? 10.19 : 5.09, $h, 'CNPJ / CPF / NIF',
             DanfseLayout::formatarDocumento($d['documento']));
         $this->renderCelula(15.62, $this->cursorY, 5.09, $h, 'Telefone',
             DanfseLayout::formatarTelefone($d['telefone']));
@@ -447,10 +456,12 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
         $i = $dados->intermediario;
         $h = 0.63;
         $this->iniciarBlocoNaLinha(0.30, 5.09, $h, 'INTERMEDIÁRIO DA OPERAÇÃO');
-        $this->renderCelula(5.41, $this->cursorY, 5.09, $h, 'CNPJ / CPF / NIF',
+        $this->renderCelula(5.41, $this->cursorY, $this->especial ? 10.19 : 5.09, $h, 'CNPJ / CPF / NIF',
             DanfseLayout::formatarDocumento($i['documento'] ?? null));
-        $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Indicador Municipal (Inscrição)',
-            $i['inscricao_municipal'] ?? '-');
+        if (!$this->especial) {
+            $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Indicador Municipal (Inscrição)',
+                $i['inscricao_municipal'] ?? '-');
+        }
         $this->renderCelula(15.62, $this->cursorY, 5.09, $h, 'Telefone',
             DanfseLayout::formatarTelefone($i['telefone'] ?? null));
         $this->cursorY += $h;
@@ -475,24 +486,39 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
     {
         $s = $dados->servico;
         $h = 0.63;
-        $this->iniciarBlocoNaLinha(0.30, 5.09, $h, 'SERVIÇO PRESTADO');
+        $this->iniciarBlocoNaLinha(0.30, 5.09, $h, $this->especial ? 'OPERAÇÃO / FORNECIMENTO' : 'SERVIÇO PRESTADO');
 
-        $this->renderCelula(5.41, $this->cursorY, 5.09, $h, 'Código de Tributação Nacional / Municipal',
+        $this->renderCelula(5.41, $this->cursorY, 5.09, $h, $this->especial ? 'Código de Tributação Nacional' : 'Código de Tributação Nacional / Municipal',
             DanfseLayout::formatarCodigoTributacaoNacional($s['codigo_tributacao_nacional'] ?? null)
-            . ' / ' . ($s['codigo_tributacao_municipal'] ?? '-'));
+            . ($this->especial ? '' : ' / ' . ($s['codigo_tributacao_municipal'] ?? '-')));
         $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Código da NBS',
             DanfseLayout::formatarNbs($s['codigo_nbs'] ?? null));
-        $this->renderCelula(15.62, $this->cursorY, 5.09, $h, 'Local da Prestação / Sigla UF / País',
-            DanfseLayout::formatarLocalPrestacao($s));
+        $this->renderCelula(15.62, $this->cursorY, 5.09, $h, $this->especial ? 'Local da Operação / Sigla UF / País' : 'Local da Prestação / Sigla UF / País',
+            ($s['municipio_prestacao'] ?? '-') . ' / '
+            . (IbgeMunicipios::buscar($s['codigo_municipio_prestacao'] ?? null)['uf'] ?? '-') . ' / '
+            . ($s['pais_prestacao'] ?? 'BR'));
         $this->cursorY += $h;
 
-        $this->renderCelulaTextoLongo(0.30, $this->cursorY, 20.40, 0.45,
-            // NT 008: xTribMun se informado, senão xTribNac; reticências > 170.
-            DanfseLayout::truncarComReticencias(
-                (string) (($s['descricao_tributacao_municipal'] ?? null) ?: ($s['descricao_tributacao_nacional'] ?? '-')),
-                170,
-            ));
+        $descricaoTributacao = DanfseLayout::truncarComReticencias((string) (($s['descricao_tributacao_municipal'] ?? null) ?: ($s['descricao_tributacao_nacional'] ?? '-')), 170);
+        $this->renderCelulaTextoLongo(0.30, $this->cursorY, $this->especial ? 10.19 : 20.40, 0.45, $descricaoTributacao);
+        if ($this->especial) {
+            $this->renderCelulaTextoLongo(10.51, $this->cursorY, 10.19, 0.45, DanfseLayout::truncarComReticencias($s['descricao_nbs'] ?? '-', 170));
+        }
         $this->cursorY += 0.45;
+        if (($s['codigo_atividade_simples'] ?? null) !== null) {
+            $atividade = match ($s['codigo_atividade_simples']) {
+                '07', '7' => 'Serviços e cessões com ISS - Anexo III',
+                '08', '8' => 'Serviços contábeis com ISS fixo - Anexo III',
+                '09', '9' => 'Serviços sujeitos ao Fator R - Anexo III ou V',
+                '10' => 'Transporte municipal de passageiros - Anexo III',
+                '11' => 'Locação e operações sem incidência de ISS - Anexo III',
+                '12' => 'Construção civil - Anexo III', '13' => 'Construção civil - Anexo IV',
+                '14' => 'Serviços - Anexo IV', '90' => 'Operações não tributadas',
+                default => $s['codigo_atividade_simples'],
+            };
+            $this->renderCelula(0.30, $this->cursorY, 20.40, 0.63, 'Código da Atividade do Simples Nacional', $atividade);
+            $this->cursorY += 0.63;
+        }
 
         // Altura dinâmica: descrição de serviço não tem tamanho máximo (até
         // 2000 chars no XML), altura fixa de 1.10cm cortava/sobrepunha o
@@ -509,7 +535,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
         $alturaDescricaoCm = max(0.63, ($alturaTextoMm / 10) + 0.35);
         $this->renderCelulaTextoLongo(0.30, $this->cursorY, 20.40, $alturaDescricaoCm,
             $textoDescricao,
-            label: 'Descrição do Serviço');
+            label: $this->especial ? 'Descrição da Operação' : 'Descrição do Serviço');
         $this->cursorY += $alturaDescricaoCm;
     }
 
@@ -570,7 +596,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
                 $this->s($t['beneficio_municipal'] ?? null));
             $this->renderCelula(5.41, $this->cursorY, 5.09, $h, 'Cálculo do BM',
                 DanfseLayout::formatarMoeda($t['calculo_bm'] ?? null));
-            $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Total Deduções/Reduções',
+            $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Total de Ajustes (Deduções/Reduções)',
                 DanfseLayout::formatarMoeda($t['total_deducoes_reducoes'] ?? null));
             $this->renderCelula(15.62, $this->cursorY, 5.09, $h, 'Desconto Incondicionado',
                 DanfseLayout::formatarMoeda($t['desconto_incondicionado'] ?? null));
@@ -676,9 +702,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
 
     private function renderTributacaoIbsCbs(DanfseDados $dados): void
     {
-        // Antes de DATA_INICIO_DESTAQUE_IBSCBS trata como se não houvesse
-        // grupo IBS/CBS real — mesmo efeito de uma nota sem <gIBSCBS> no DPS
-        // (todos os campos caem no fallback "-" já existente abaixo).
+        // A customização pode suprimir os detalhes, preservando os totais.
         $i = $this->exibirIbsCbs ? $dados->tributacaoIbsCbs : [];
         $h = 0.63;
         $this->iniciarBlocoNaLinha(0.30, 5.09, $h, 'TRIBUTAÇÃO IBS/CBS');
@@ -690,13 +714,13 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
             ($i['cod_indicador_operacao'] ?? '-') . ' / '
             . ($i['cod_localidade_incidencia'] ?? '-') . ' / '
             . ($i['localidade_incidencia'] ?? '-') . ' / '
-            . ($dados->prestador['uf'] ?? '-'));
+            . (IbgeMunicipios::buscar(isset($i['cod_localidade_incidencia']) ? (string) $i['cod_localidade_incidencia'] : null)['uf'] ?? '-'));
         $this->cursorY += $h;
 
         $exclusoes = $this->somarExclusoes($dados);
-        $this->renderCelula(0.30, $this->cursorY, 5.09, $h, 'Exclusões e Reduções da Base de Cálculo',
+        $this->renderCelula(0.30, $this->cursorY, 5.09, $h, 'Ajustes da Base de Cálculo',
             DanfseLayout::formatarMoeda($exclusoes));
-        $this->renderCelula(5.41, $this->cursorY, 5.09, $h, 'Base de Cálculo Após Exclusões e Reduções',
+        $this->renderCelula(5.41, $this->cursorY, 5.09, $h, 'Base de Cálculo Após Ajustes',
             DanfseLayout::formatarMoeda($i['vbc_apos_exclusoes'] ?? null));
         $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Red. Alíquota IBS / Red. Alíquota CBS',
             // NT 008: pRedAliqUF + pRedAliqMun + pRedAliqCBS, formato "%/%/%".
@@ -739,7 +763,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
         $h = 0.67;
         $this->iniciarBlocoNaLinha(0.30, 5.09, $h, 'VALOR TOTAL DA NFS-E');
 
-        $this->renderCelula(5.41, $this->cursorY, 5.09, $h, 'Valor da Operação / Serviço',
+        $this->renderCelula(5.41, $this->cursorY, 5.09, $h, $this->especial ? 'Valor da Operação / Fornecimento' : 'Valor da Operação / Serviço',
             DanfseLayout::formatarMoeda($v['valor_servicos'] ?? null));
         $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Desconto Incondicionado',
             DanfseLayout::formatarMoeda($v['desconto_incondicionado'] ?? null));
@@ -747,22 +771,14 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
             DanfseLayout::formatarMoeda($v['desconto_condicionado'] ?? null));
         $this->cursorY += $h;
 
-        $this->renderCelula(0.30, $this->cursorY, 5.09, $h, 'Total das Retenções (ISSQN / Federais)',
+        $this->renderCelula(0.30, $this->cursorY, 5.09, $h, $this->especial ? 'Total das Retenções Federais' : 'Total das Retenções (ISSQN / Federais)',
             DanfseLayout::formatarMoeda($v['total_retencoes'] ?? null), 
             corFundo: $this->corDestaqueSePossuirValor($v['total_retencoes'] ?? null));
         $this->renderCelula(5.41, $this->cursorY, 5.09, $h, 'VALOR LÍQUIDO DA NFS-e',
             DanfseLayout::formatarMoeda($v['valor_liquido'] ?? null),
             tamanhoLabel: DanfseLayout::TAM_LABEL_IDENTIFICACAO, labelCaixaAlta: true,
             sombreado: true);
-        // Esses dois totais SEMPRE mostram valor real, nunca "-" — mas sem
-        // IBS/CBS real (`<IBSCBS>` ausente) os DOIS ficam "R$ 0,00", e
-        // "VALOR LÍQUIDO + IBS/CBS" NÃO cai pra "VALOR LÍQUIDO" sozinho.
-        // Confirmado contra DANFSe real do portal nacional 05/08/2026
-        // (nota sem <IBSCBS>, VALOR LÍQUIDO=R$187,91, mas "+IBS/CBS"
-        // mostra R$ 0,00, não R$ 187,91 — parecia intuitivo somar vLiq+0,
-        // mas não é isso que o SEFIN faz). Diferente do bloco 10 (detalhe
-        // de CST/cClassTrib/alíquotas), que continua "-" sem gIBSCBS real
-        // ou antes de DATA_INICIO_DESTAQUE_IBSCBS (ver renderTributacaoIbsCbs).
+        // NT 008 v1.03.01: sem IBSCBS no DPS, o parser usa vLiq no total final.
         $totalIbscbs = (float) ($v['total_ibscbs'] ?? 0.0);
         $valorLiquidoMaisIbscbs = (float) ($v['valor_liquido_mais_ibscbs'] ?? 0.0);
         $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Total do IBS/CBS',
@@ -1296,16 +1312,22 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
     private function somarExclusoes(DanfseDados $dados): float
     {
         // O portal exibe as exclusões de tributos mesmo sem base de IBS/CBS apurada.
-        $deducaoCalculada = isset($dados->tributacaoIbsCbs['vbc_apos_exclusoes'])
-            ? (float) ($dados->valorTotal['v_calc_dr'] ?? 0)
-            : 0.0;
-
-        return (float) ($dados->valorTotal['desconto_incondicionado'] ?? 0)
+        if (array_key_exists('v_calc_ajuste_bc_ibscbs', $dados->valorTotal)
+            && $dados->valorTotal['v_calc_ajuste_bc_ibscbs'] !== null
+        ) {
+            $ajusteCalculado = (float) $dados->valorTotal['v_calc_ajuste_bc_ibscbs'];
+        } elseif (($dados->valorTotal['v_calc_ajuste_bc_loc_imoveis'] ?? null) !== null) {
+            $ajusteCalculado = (float) $dados->valorTotal['v_calc_ajuste_bc_loc_imoveis'];
+        } else {
+            $ajusteCalculado = (isset($dados->tributacaoIbsCbs['vbc_apos_exclusoes']) ? (float) ($dados->valorTotal['v_calc_dr'] ?? 0) : 0.0)
+                + (float) ($dados->valorTotal['v_calc_ree_rep_res'] ?? 0);
+        }
+        return abs((float) ($dados->valorTotal['desconto_incondicionado'] ?? 0)
             + (float) ($dados->tributacaoMunicipal['issqn_apurado'] ?? 0)
-            + $deducaoCalculada
-            + (float) ($dados->valorTotal['v_calc_ree_rep_res'] ?? 0)
+            + $ajusteCalculado
             + (float) ($dados->tributacaoFederal['pis_debito'] ?? 0)
-            + (float) ($dados->tributacaoFederal['cofins_debito'] ?? 0);
+            + (float) ($dados->tributacaoFederal['cofins_debito'] ?? 0)
+            + (float) ($dados->valorTotal['ajuste_bc_com_ext'] ?? 0));
     }
 
     /**
