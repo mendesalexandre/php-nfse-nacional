@@ -6,11 +6,12 @@ namespace PhpNfseNacional\Dps;
 
 use PhpNfseNacional\DTO\MotivoCancelamento;
 use PhpNfseNacional\Exceptions\ValidationException;
+use PhpNfseNacional\Support\ChaveNfse;
 
 /**
  * Evento e101101 — Cancelamento de NFS-e.
  *
- * Imutável. Validações no construtor: chave de 50 dígitos, justificativa
+ * Imutável. Validações no construtor: chave de 50 caracteres, justificativa
  * entre 15 e 200 caracteres.
  */
 final class EventoCancelamento implements EventoNfse
@@ -25,9 +26,9 @@ final class EventoCancelamento implements EventoNfse
     ) {
         $errors = [];
 
-        $chaveLimpa = preg_replace('/\D/', '', $chaveAcesso) ?? '';
-        if (strlen($chaveLimpa) !== 50) {
-            $errors[] = "Chave de acesso inválida: esperado 50 dígitos (recebeu '{$chaveAcesso}')";
+        $chaveLimpa = ChaveNfse::normalizar($chaveAcesso);
+        if (!ChaveNfse::valida($chaveLimpa)) {
+            $errors[] = "Chave de acesso inválida: esperado formato NFS-e 1.01 ou 1.02 (recebeu '{$chaveAcesso}')";
         }
         $this->chaveAcesso = $chaveLimpa;
 

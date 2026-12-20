@@ -447,17 +447,17 @@ final class DanfseLayout
     }
 
     /**
-     * Formata chave de acesso (50 dígitos) — dígitos corridos, sem
+     * Formata chave de acesso (50 caracteres alfanuméricos) — sem
      * separação em grupos (a pedido, 02/07/2026; antes agrupava de 4 em 4
      * com espaço, "costume das DANFSE oficiais" que não bateu com o que
-     * o cartório queria). Só remove caracteres não-numéricos.
+     * o cartório queria). Preserva as letras introduzidas na chave v1.02.
      */
     public static function formatarChave(?string $chave): string
     {
         if ($chave === null) {
             return '-';
         }
-        $d = preg_replace('/\D/', '', $chave) ?? '';
+        $d = \PhpNfseNacional\Support\ChaveNfse::normalizar($chave);
         return $d !== '' ? $d : '-';
     }
 

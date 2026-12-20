@@ -49,6 +49,26 @@ final class DanfseServiceTest extends TestCase
         }
     }
 
+    public function test_nfse_102_autorizada_preserva_chave_e_gera_ambos_os_danfse(): void
+    {
+        $xml = file_get_contents(__DIR__ . '/../../fixtures/nfse-autorizada-v1.02.xml');
+        self::assertNotFalse($xml);
+        $dom = new \DOMDocument();
+        self::assertTrue($dom->loadXML($xml));
+        self::assertTrue($dom->schemaValidate(__DIR__ . '/../../../docs/schemas/1.02/NFSe_v1.02.xsd'));
+        $service = new DanfseService();
+        $dados = $service->parser()->parse($xml);
+        self::assertStringEndsWith('ABCD4', $dados->chave() ?? '');
+        self::assertStringEndsWith($dados->chave() ?? '', $dados->qrCodeUrl ?? '');
+        self::assertSame('000', $dados->tributacaoIbsCbs['cst']);
+        self::assertSame('000001', $dados->tributacaoIbsCbs['cclass_trib']);
+        self::assertSame(77.11, $dados->valorTotal['valor_servicos']);
+        self::assertSame(2.16, $dados->valorTotal['issqn_apurado']);
+        foreach ([DanfseVersao::V1, DanfseVersao::V2] as $versao) {
+            self::assertStringStartsWith('%PDF-', $service->gerarDoXml($xml, null, $versao));
+        }
+    }
+
     public function test_gerarDeDados_aceita_dados_parseados(): void
     {
         $service = new DanfseService();

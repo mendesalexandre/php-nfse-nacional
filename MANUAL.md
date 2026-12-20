@@ -196,6 +196,8 @@ Imutável. Habilite `debugLogPayload: true` quando estiver investigando rejeiç�
 
 > **`incluirIbsCbs` (Reforma Tributária):** default `false`. Quando `true`, inclui o bloco `<IBSCBS>` no DPS de envio. Validado em homologação que SEFIN aceita DPS com OU sem o bloco — quando ausente, o IBSCBS também não aparece na resposta autorizada (opt-in pelo emissor). A Reforma está em rampa de subida (alíquotas simbólicas em 2026: IBS UF 0.10%, IBS Mun 0%, CBS 0.90%); deixe `false` enquanto não for obrigatório. Independente desse toggle, o DANFSe local SEMPRE renderiza IBS/CBS se vier no XML autorizado.
 
+> **`leiaute` (NT 009):** `new Config($prestador, ambiente: Ambiente::Producao, leiaute: LeiauteDps::V1_02)` gera DPS e pedidos de evento com `versao="1.02"` e usa `https://sefin.nfse.gov.br/v2`. O padrão de produção continua 1.01 durante a convivência oficial. A API v2 aceita apenas XML 1.02; os serviços ADN de contribuinte e parâmetros municipais usam suas rotas próprias. Para comércio exterior na 1.02, passe `valorServicoMoeda: null` e, quando aplicável, os novos campos `numeroFatura`, `valorFatura`, `numeroDuimp`, `numeroDue` e `numeroContratoCambio` no DTO `ComercioExterior`. Os novos fatos geradores 99.02 a 99.05 ainda não têm DTO específico neste SDK.
+
 > **`endpointPersonalizado`:** default `null` (usa os domínios nacionais `sefin.nfse.gov.br`/`sefin.producaorestrita.nfse.gov.br`). Alguns municípios seguem o leiaute nacional mas hospedam a própria infraestrutura (IP próprio, subdomínio da prefeitura) — quando souber que é o caso do município do prestador, passe um `EndpointPersonalizado(producao: '...', homologacao: '...')`. Este SDK não mantém uma lista curada de municípios que precisam disso; é responsabilidade de quem integra saber e configurar. Só afeta as chamadas SEFIN (emissão, consulta, eventos) — ADN (download de DANFSe oficial, sincronização de DFe) continua nos domínios nacionais, infraestrutura compartilhada que municípios não replicam.
 >
 > ```php
@@ -303,7 +305,7 @@ $resp = $nfse->emitir(
     valores:       new Valores(valorServicos: 100.00, deducoesReducoes: 20.00, aliquotaIssqnPercentual: 4.00),
 );
 
-echo $resp->chaveAcesso;  // 50 dígitos
+echo $resp->chaveAcesso;  // 50 caracteres; pode conter letras na v1.02
 echo $resp->numeroNfse;   // ex: '2026-0000123'
 echo $resp->cStat;        // 100 (emitida)
 ```
@@ -326,7 +328,7 @@ $nfse->consultarEventos(
 | `consultarDps` | Status do DPS (útil quando emissão saiu em transit e quer confirmar) |
 | `consultarEventos` | Eventos vinculados — cancelamento, substituição |
 
-**Validação:** `ValidationException` se chave de acesso ≠ 50 dígitos.
+**Validação:** `ValidationException` se a chave não corresponde ao formato do leiaute 1.01 ou 1.02 (50 caracteres; a 1.02 pode conter letras).
 
 ```php
 $resp = $nfse->consultar('35503082212345678000195000000000005712345678901234');
@@ -354,7 +356,7 @@ Evento e101101. **Aceitação de cStat:**
 | 840 (E0840) | Idempotente — cancelamento já registrado previamente |
 | Demais | `SefinException` |
 
-**Validação:** chave 50 dígitos, justificativa 15–200 caracteres, sequencial 1–99.
+**Validação:** chave de 50 caracteres no formato 1.01 ou 1.02, justificativa 15–200 caracteres, sequencial 1–99.
 
 ```php
 use PhpNfseNacional\DTO\MotivoCancelamento;

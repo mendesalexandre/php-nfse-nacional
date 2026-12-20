@@ -7,6 +7,7 @@ namespace PhpNfseNacional\DTO;
 use DateTimeImmutable;
 use PhpNfseNacional\Enums\TipoDeducaoReducao;
 use PhpNfseNacional\Exceptions\ValidationException;
+use PhpNfseNacional\Support\ChaveNfse;
 
 /**
  * Documento referenciado pra dedução/redução da base de cálculo do
@@ -37,7 +38,7 @@ final class DocumentoDeducao
         public readonly float $valorDedutivel,
         /** Valor que será efetivamente deduzido (R$). Deve ser ≤ `$valorDedutivel`. */
         public readonly float $valorDeducao,
-        /** Chave de acesso de NFS-e (50 dígitos). XOR com `chNFe`/`nDoc`. */
+        /** Chave de acesso de NFS-e (50 caracteres). XOR com `chNFe`/`nDoc`. */
         public readonly ?string $chaveNfse = null,
         /** Chave de acesso de NF-e (44 dígitos). XOR com `chNFse`/`nDoc`. */
         public readonly ?string $chaveNfe = null,
@@ -55,8 +56,8 @@ final class DocumentoDeducao
         if (count($refs) > 1) {
             $errors[] = 'Informe apenas UM identificador (chaveNfse XOR chaveNfe XOR numeroDocumento)';
         }
-        if ($chaveNfse !== null && !preg_match('/^\d{50}$/', $chaveNfse)) {
-            $errors[] = 'chaveNfse inválida (esperado 50 dígitos)';
+        if ($chaveNfse !== null && !ChaveNfse::valida($chaveNfse)) {
+            $errors[] = 'chaveNfse inválida (esperado formato NFS-e 1.01 ou 1.02)';
         }
         if ($chaveNfe !== null && !preg_match('/^\d{44}$/', $chaveNfe)) {
             $errors[] = 'chaveNfe inválida (esperado 44 dígitos)';

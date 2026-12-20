@@ -13,6 +13,7 @@ use PhpNfseNacional\DTO\Endereco;
 use PhpNfseNacional\DTO\MotivoCancelamento;
 use PhpNfseNacional\DTO\Prestador;
 use PhpNfseNacional\Enums\Ambiente;
+use PhpNfseNacional\Enums\LeiauteDps;
 use PHPUnit\Framework\TestCase;
 
 final class EventoBuilderTest extends TestCase
@@ -58,6 +59,33 @@ final class EventoBuilderTest extends TestCase
         self::assertSame(1, $xpath->query('//n:pedRegEvento')->length);
         self::assertSame(1, $xpath->query('//n:infPedReg')->length);
         self::assertSame(1, $xpath->query('//n:e101101')->length);
+    }
+
+    public function test_nt009_emite_pedido_de_evento_versao_102(): void
+    {
+        $prestador = new Prestador(
+            cnpj: self::CNPJ_PRESTADOR,
+            inscricaoMunicipal: '12345',
+            razaoSocial: 'EMPRESA EXEMPLO LTDA',
+            endereco: new Endereco('Av Exemplo', '100', 'Centro', '01310100', '3550308', 'SP'),
+        );
+        $xml = (new EventoBuilder(new Config($prestador, Ambiente::Producao, leiaute: LeiauteDps::V1_02)))
+            ->build($this->evento());
+        $dom = new DOMDocument();
+        self::assertTrue($dom->loadXML($xml));
+        self::assertSame('1.02', $dom->documentElement?->getAttribute('versao'));
+        $previous = libxml_use_internal_errors(true);
+        libxml_clear_errors();
+        self::assertTrue($dom->schemaValidate(__DIR__ . '/../../../docs/schemas/1.02/pedRegEvento_v1.02.xsd'));
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+    }
+
+    public function test_nt009_aceita_chave_alfanumerica_no_cancelamento(): void
+    {
+        $chave = str_repeat('1', 9) . str_repeat('2', 14) . str_repeat('3', 22) . 'ABCD4';
+        $evento = new EventoCancelamento($chave, MotivoCancelamento::Outros, 'Cancelamento de teste válido');
+        self::assertSame($chave, $evento->chaveAcesso());
     }
 
     public function test_id_segue_padrao_PRE_chave_tpEvento_59_chars(): void

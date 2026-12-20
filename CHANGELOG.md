@@ -5,6 +5,43 @@ versionamento conforme [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.50.0] — 2026-12-20
+
+### Adicionado
+
+- `LeiauteDps::V1_02`: DPS e pedidos de evento com XML 1.02, `indDest` em
+  `infDPS`, comércio exterior com fatura/DUIMP/DUE/contrato de câmbio e endpoint
+  SEFIN `/v2` em produção. A produção continua em 1.01 por padrão.
+- XSDs oficiais 1.02 de 08/12/2026, Anexo I de 10/12, Anexo II de eventos de
+  08/12 e NT 009 v1.02. Guia de migração em `docs/leiaute-1.02.md`.
+- Validação estrutural de todos os eventos suportados nos XSDs 1.01 e 1.02,
+  fixture sintética de NFS-e 1.02 e testes de rotas, comércio exterior e DANFSe.
+
+### Alterado
+
+- **Homologação passa a usar 1.02 por padrão.** `V1_01_PRODREST` permanece
+  disponível para reproduzir testes do schema anterior.
+- `ComercioExterior::$valorServicoMoeda` aceita `null` na 1.02; o builder rejeita
+  campos de versões incompatíveis. Os novos campos opcionais ficam no final
+  do construtor, preservando as chamadas existentes da 1.01.
+
+### Corrigido
+
+- Chaves alfanuméricas preservadas em consultas, downloads, eventos, extração
+  de respostas XML/JSON e DANFSe. As URLs usam a chave normalizada.
+- Referência de anulação de rejeição adaptada ao formato de 56 caracteres da
+  1.02, mantendo a entrada legada com sequência. Motivos dos eventos escapam
+  caracteres XML como `&`.
+
+### Validação e limites
+
+- Homologação em 20/12: emissão sem IBS/CBS, com IBS/CBS e com redução da base
+  do ISSQN, consulta, XML autorizado validado no XSD, DANFSe V1/V2 e cancelamento.
+  Emissões e cancelamentos retornaram cStat 100, com chaves alfanuméricas.
+- `docAjusteBC` e os grupos específicos das operações 99.02 a 99.05 ainda não
+  possuem DTOs próprios. `documentosDeducao` segue rejeitado nos leiautes novos;
+  redução por valor está coberta. Nenhuma emissão em produção nesta validação.
+
 ## [0.49.0] — 2026-12-20
 
 ### Incompatibilidade

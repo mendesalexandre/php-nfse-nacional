@@ -19,6 +19,7 @@ use PhpNfseNacional\Config;
 use PhpNfseNacional\DTO\Endereco;
 use PhpNfseNacional\DTO\Prestador;
 use PhpNfseNacional\Enums\Ambiente;
+use PhpNfseNacional\Enums\LeiauteDps;
 use PhpNfseNacional\NFSe;
 
 function envOrDie(string $name): string
@@ -53,6 +54,11 @@ $prestador = new Prestador(
     ),
 );
 
-$config = new Config(prestador: $prestador, ambiente: Ambiente::Homologacao);
+$config = new Config(
+    prestador: $prestador,
+    ambiente: Ambiente::Homologacao,
+    incluirIbsCbs: true,
+    leiaute: LeiauteDps::V1_02,
+);
 
 return NFSe::create($config, $cert);

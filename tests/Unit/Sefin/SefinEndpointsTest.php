@@ -6,6 +6,7 @@ namespace PhpNfseNacional\Tests\Unit\Sefin;
 
 use PhpNfseNacional\DTO\EndpointPersonalizado;
 use PhpNfseNacional\Enums\Ambiente;
+use PhpNfseNacional\Enums\LeiauteDps;
 use PhpNfseNacional\Sefin\SefinEndpoints;
 use PHPUnit\Framework\TestCase;
 
@@ -23,6 +24,13 @@ final class SefinEndpointsTest extends TestCase
         $ep = new SefinEndpoints(Ambiente::Producao);
         self::assertStringContainsString('sefin.nfse.gov.br', $ep->baseUrl());
         self::assertStringContainsString('adn.nfse.gov.br', $ep->adnBaseUrl());
+    }
+
+    public function test_nt009_usa_v2_apenas_na_sefin(): void
+    {
+        $ep = new SefinEndpoints(Ambiente::Producao, leiaute: LeiauteDps::V1_02);
+        self::assertSame('https://sefin.nfse.gov.br/v2/nfse', $ep->enviarDps());
+        self::assertSame('https://adn.nfse.gov.br', $ep->adnBaseUrl());
     }
 
     public function test_enviarDps_path_correto(): void

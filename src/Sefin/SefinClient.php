@@ -461,7 +461,8 @@ final class SefinClient
             $xmlRetorno = $this->extrairXmlDoEnvelope($body);
             // cStat 100 implícito no caso de sucesso (não vem no payload de consulta)
             $chaveJson = is_string($json['chaveAcesso'] ?? null) ? $json['chaveAcesso'] : null;
-            $chaveFinal = $chaveJson ?? $this->extrairTag($xmlRetorno, 'chNFSe');
+            $chaveFinal = $chaveJson ?? $this->extrairTag($xmlRetorno, 'chNFSe')
+                ?? $this->extrairAtributo($xmlRetorno, 'Id', 'NFS');
             return new SefinResposta(
                 chaveAcesso: $chaveFinal,
                 cStat: 100,
@@ -554,7 +555,7 @@ final class SefinClient
 
     private function extrairAtributo(string $xml, string $attr, string $prefix): ?string
     {
-        if (preg_match('/Id="' . preg_quote($prefix, '/') . '([0-9]+)"/', $xml, $m)) {
+        if (preg_match('/' . preg_quote($attr, '/') . '="' . preg_quote($prefix, '/') . '([0-9A-Z]{50})"/', $xml, $m)) {
             return $m[1];
         }
         return null;

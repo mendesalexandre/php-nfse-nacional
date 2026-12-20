@@ -37,6 +37,7 @@ use PhpNfseNacional\DTO\Servico;
 use PhpNfseNacional\DTO\Tomador;
 use PhpNfseNacional\DTO\Valores;
 use PhpNfseNacional\Enums\Ambiente;
+use PhpNfseNacional\Enums\LeiauteDps;
 use PhpNfseNacional\Enums\RegimeEspecialTributacao;
 use PhpNfseNacional\NFSe;
 
@@ -99,7 +100,8 @@ $config = new Config(
     prestador: $prestador,
     ambiente: Ambiente::Homologacao,
     debugLogPayload: true,
-    incluirIbsCbs: (bool) (getenv('INCLUIR_IBSCBS') ?: false),
+    incluirIbsCbs: true,
+    leiaute: LeiauteDps::V1_02,
 );
 
 $nfse = NFSe::create($config, $cert);

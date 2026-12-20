@@ -8,10 +8,11 @@ use PhpNfseNacional\Exceptions\ValidationException;
 use PhpNfseNacional\Sefin\SefinClient;
 use PhpNfseNacional\Sefin\SefinEndpoints;
 use PhpNfseNacional\Sefin\SefinResposta;
+use PhpNfseNacional\Support\ChaveNfse;
 
 /**
  * Consultas ao Portal Nacional:
- *   - status de uma NFS-e por chave de acesso (50 dígitos)
+ *   - status de uma NFS-e por chave de acesso (50 caracteres)
  *   - dados da DPS por chave
  *   - eventos vinculados a uma NFS-e (cancelamento, substituição)
  *
@@ -29,7 +30,7 @@ final class ConsultaService
      */
     public function consultarNfse(string $chaveAcesso): SefinResposta
     {
-        $this->validarChave($chaveAcesso);
+        $chaveAcesso = $this->validarChave($chaveAcesso);
         return $this->client->get($this->endpoints->consultarNfsePorChave($chaveAcesso));
     }
 
@@ -39,7 +40,7 @@ final class ConsultaService
      */
     public function consultarDps(string $chaveAcesso): SefinResposta
     {
-        $this->validarChave($chaveAcesso);
+        $chaveAcesso = $this->validarChave($chaveAcesso);
         return $this->client->get($this->endpoints->consultarDpsPorChave($chaveAcesso));
     }
 
@@ -55,20 +56,21 @@ final class ConsultaService
         ?string $tipoEvento = null,
         ?int $nSequencial = null,
     ): SefinResposta {
-        $this->validarChave($chaveAcesso);
+        $chaveAcesso = $this->validarChave($chaveAcesso);
         return $this->client->get(
             $this->endpoints->consultarEventos($chaveAcesso, $tipoEvento, $nSequencial),
         );
     }
 
-    private function validarChave(string $chave): void
+    private function validarChave(string $chave): string
     {
-        $clean = preg_replace('/\D/', '', $chave) ?? '';
-        if (strlen($clean) !== 50) {
+        $clean = ChaveNfse::normalizar($chave);
+        if (!ChaveNfse::valida($clean)) {
             throw new ValidationException(
-                ["Chave de acesso inválida: esperado 50 dígitos (recebeu {$clean})"],
+                ["Chave de acesso inválida: esperado formato NFS-e 1.01 ou 1.02 (recebeu {$clean})"],
                 'Consulta NFS-e',
             );
         }
+        return $clean;
     }
 }

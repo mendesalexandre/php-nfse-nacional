@@ -60,6 +60,17 @@ final class SefinClientTest extends TestCase
         return $r;
     }
 
+    public function test_extrai_chave_102_do_xml_direto_e_do_envelope_sem_chave(): void
+    {
+        $chave = '355030822' . '12345678000195' . str_repeat('1', 22) . 'ABCD4';
+        $xml = '<NFSe><infNFSe Id="NFS' . $chave . '"><cStat>100</cStat></infNFSe></NFSe>';
+        $json = json_encode(['nfseXmlGZipB64' => base64_encode(gzencode($xml) ?: '')]);
+        self::assertNotFalse($json);
+        foreach ([$xml, $json] as $body) {
+            self::assertSame($chave, $this->parse($body)->chaveAcesso);
+        }
+    }
+
     public function test_erro_singular_evento_E0840_extrai_cStat_840(): void
     {
         $body = json_encode([

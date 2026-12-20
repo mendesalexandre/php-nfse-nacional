@@ -73,7 +73,7 @@ final class DpsBuilder
         $dom->formatOutput = false;
 
         $dps = $dom->createElementNS(Config::NFSE_NAMESPACE, 'DPS');
-        $dps->setAttribute('versao', Config::LEIAUTE_VERSAO);
+        $dps->setAttribute('versao', $this->config->leiauteDps()->versaoXml());
         $dom->appendChild($dps);
 
         $infDPS = $this->el($dom, 'infDPS');
@@ -85,6 +85,9 @@ final class DpsBuilder
         $this->appendCabecalho($infDPS, $identificacao);
         $this->appendPrestador($infDPS, $valores);
         $this->appendTomador($infDPS, $tomador);
+        if ($this->config->leiauteDps()->versaoXml() === '1.02') {
+            $infDPS->appendChild($this->el($dom, 'indDest', '0'));
+        }
         if ($intermediario !== null) {
             $this->appendIntermediario($infDPS, $intermediario);
         }
@@ -477,7 +480,7 @@ final class DpsBuilder
             // diferente (tpAjusteBC, vTotDoc, vAjusteAplic, choice DFe/outro).
             // Ainda não mapeado — falhar é melhor que enviar XML inválido.
             throw new \PhpNfseNacional\Exceptions\ValidationException(
-                ['documentosDeducao ainda não suportado no leiaute 1.01-prodrest-20261020 (docAjusteBC); use deducoesReducoes (valor) ou Config::$leiaute = LeiauteDps::V1_01'],
+                ['documentosDeducao ainda não suportado nos leiautes pós-RTC, incluindo 1.02 (docAjusteBC); use deducoesReducoes (valor) ou Config::$leiaute = LeiauteDps::V1_01'],
                 'Dedução por documentos indisponível no leiaute novo',
             );
         }
@@ -688,7 +691,9 @@ final class DpsBuilder
         }
         // indDest: 0 = destinatário é o próprio tomador (caso normal);
         // 1 = destinatário é outra pessoa/empresa diferente do tomador.
-        $ibscbs->appendChild($this->el($doc, 'indDest', '0'));
+        if ($this->config->leiauteDps()->versaoXml() !== '1.02') {
+            $ibscbs->appendChild($this->el($doc, 'indDest', '0'));
+        }
 
         // valores > trib > gIBSCBS (estrutura mínima)
         $valNode = $this->el($doc, 'valores');
@@ -746,6 +751,9 @@ final class DpsBuilder
 
         // Choice de identificação (XOR validado no DTO)
         if ($dd->chaveNfse !== null) {
+            if (!\PhpNfseNacional\Support\ChaveNfse::valida($dd->chaveNfse, $this->config->leiauteDps())) {
+                throw new ValidationException(['Chave NFS-e do documento de dedução incompatível com o leiaute selecionado']);
+            }
             $node->appendChild($this->el($doc, 'chNFSe', $dd->chaveNfse));
         } elseif ($dd->chaveNfe !== null) {
             $node->appendChild($this->el($doc, 'chNFe', $dd->chaveNfe));
@@ -785,25 +793,55 @@ final class DpsBuilder
      */
     private function montarComExt(\DOMDocument $doc, ComercioExterior $ce): DOMElement
     {
+        $v102 = $this->config->leiauteDps()->versaoXml() === '1.02';
+        if ($v102 && ($ce->numeroDeclaracaoImportacao !== null || $ce->numeroRegistroExportacao !== null)) {
+            throw new ValidationException(['nDI/nRE não existem na NT 009 v1.02; use numeroDuimp/numeroDue']);
+        }
+        if (!$v102 && ($ce->numeroFatura !== null || $ce->valorFatura !== null || $ce->numeroDuimp !== null || $ce->numeroDue !== null || $ce->numeroContratoCambio !== null)) {
+            throw new ValidationException(['Campos de comércio exterior da NT 009 requerem LeiauteDps::V1_02']);
+        }
+        $valorServicoMoeda = $ce->valorServicoMoeda;
+        if (!$v102 && $valorServicoMoeda === null) {
+            throw new ValidationException(['valorServicoMoeda é obrigatório no leiaute 1.01']);
+        }
+        if ($v102 && $ce->valorServicoMoeda !== null) {
+            throw new ValidationException(['vServMoeda não existe na NT 009 v1.02; passe null e use valorFatura quando aplicável']);
+        }
         $node = $this->el($doc, 'comExt');
         $node->appendChild($this->el($doc, 'mdPrestacao', (string) $ce->modoPrestacao->value));
         $node->appendChild($this->el($doc, 'vincPrest', (string) $ce->vinculoEntrePartes->value));
         $node->appendChild($this->el($doc, 'tpMoeda', $ce->codigoMoeda));
-        $node->appendChild($this->el($doc, 'vServMoeda',
-            number_format($ce->valorServicoMoeda, 2, '.', ''),
-        ));
+        if ($v102) {
+            if ($ce->numeroFatura !== null) {
+                $node->appendChild($this->el($doc, 'nFatura', $ce->numeroFatura));
+            }
+            if ($ce->valorFatura !== null) {
+                $node->appendChild($this->el($doc, 'vFatura', number_format($ce->valorFatura, 2, '.', '')));
+            }
+        } else {
+            $node->appendChild($this->el($doc, 'vServMoeda', number_format($valorServicoMoeda, 2, '.', '')));
+        }
         $node->appendChild($this->el($doc, 'mecAFComexP', $ce->mecanismoFomentoPrestador->value));
         $node->appendChild($this->el($doc, 'mecAFComexT', $ce->mecanismoFomentoTomador->value));
         $node->appendChild($this->el($doc, 'movTempBens',
             (string) $ce->movimentacaoTemporariaBens->value,
         ));
-        if ($ce->numeroDeclaracaoImportacao !== null) {
+        if ($v102 && $ce->numeroDuimp !== null) {
+            $node->appendChild($this->el($doc, 'nDUIMP', $ce->numeroDuimp));
+        }
+        if ($v102 && $ce->numeroDue !== null) {
+            $node->appendChild($this->el($doc, 'nDUE', $ce->numeroDue));
+        }
+        if (!$v102 && $ce->numeroDeclaracaoImportacao !== null) {
             $node->appendChild($this->el($doc, 'nDI', $ce->numeroDeclaracaoImportacao));
         }
-        if ($ce->numeroRegistroExportacao !== null) {
+        if (!$v102 && $ce->numeroRegistroExportacao !== null) {
             $node->appendChild($this->el($doc, 'nRE', $ce->numeroRegistroExportacao));
         }
         $node->appendChild($this->el($doc, 'mdic', (string) $ce->envioMdic->value));
+        if ($v102 && $ce->numeroContratoCambio !== null) {
+            $node->appendChild($this->el($doc, 'nContCambio', $ce->numeroContratoCambio));
+        }
         return $node;
     }
 

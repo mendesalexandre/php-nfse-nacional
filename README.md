@@ -17,7 +17,7 @@ coisa com PHP 8.2+ e suporte a PSR-3/PSR-18.
 
 ## Status
 
-**Versão publicada: [v0.49.0](https://github.com/mendesalexandre/php-nfse-nacional/releases/tag/v0.49.0).**
+**Versão publicada: [v0.50.0](https://github.com/mendesalexandre/php-nfse-nacional/releases/tag/v0.50.0).**
 Requer PHP 8.2+ e TCPDF 7.
 
 Ciclo de vida da NFS-e completo: **emissão, consulta, cancelamento, substituição,
@@ -28,7 +28,7 @@ manifestação, download (com retry), DANFSe NT 008/2026 e Distribuição de DFe
 **PIS/COFINS e retenções federais** (`<tribFed>`), `<tribMun>` completo
 (imunidade, exportação, benefício municipal, exigibilidade suspensa).
 **XSDs oficiais** versionados em `docs/schemas/`. PHPStan level 8 limpo,
-**433 testes verdes**, validado ponta-a-ponta em homologação SEFIN. Pré-1.0 —
+**471 testes verdes**, validado ponta-a-ponta em homologação SEFIN. Pré-1.0 —
 API pode sofrer ajustes minor antes do `1.0.0`; ver [CHANGELOG](CHANGELOG.md).
 
 ## Por que
@@ -59,7 +59,7 @@ API pode sofrer ajustes minor antes do `1.0.0`; ver [CHANGELOG](CHANGELOG.md).
 - **Eventos** (`<atvEvento>`) — shows, conferências, etc.
 - **Endereço internacional** (`<endExt>`) em Tomador e Intermediário —
   exportação, marketplace global, tomador estrangeiro
-- Testes desde o dia 1 — **433 testes verdes** em CI (PHP 8.2–8.5)
+- Testes desde o dia 1 — **471 testes verdes** em CI (PHP 8.2–8.5)
 
 ## Requisitos
 
@@ -72,7 +72,7 @@ API pode sofrer ajustes minor antes do `1.0.0`; ver [CHANGELOG](CHANGELOG.md).
 ## Instalação
 
 ```bash
-composer require mendesalexandre/php-nfse-nacional:^0.49.0
+composer require mendesalexandre/php-nfse-nacional:^0.50.0
 ```
 
 ### Atualização para a v0.49.0
@@ -109,6 +109,24 @@ seu projeto, preservando os scripts que já existirem:
 
 Ou gere uma vez com `php vendor/tecnickcom/tc-lib-pdf-font/util/build_fonts.php`. Mais
 detalhes no [README do TCPDF](https://github.com/tecnickcom/TCPDF#migrating-font-assets).
+
+## Leiaute 1.02 (NT 009)
+
+A partir da v0.50.0, homologação usa **1.02 por padrão**. Produção mantém **1.01**;
+para usar a 1.02 e o endpoint SEFIN `/v2`, configure:
+
+```php
+$config = new Config(
+    prestador: $prestador,
+    ambiente: Ambiente::Producao,
+    leiaute: \PhpNfseNacional\Enums\LeiauteDps::V1_02,
+);
+```
+
+A seleção vale também para consultas e eventos. A emissão, consulta, download do
+XML, geração dos DANFSe V1/V2 e cancelamento foram validados em homologação com
+chaves alfanuméricas. Veja o [escopo e os limites do suporte à 1.02](docs/leiaute-1.02.md),
+incluindo comércio exterior, dedução por documentos e operações 99.02 a 99.05.
 
 ## Uso rápido
 
@@ -525,7 +543,7 @@ src/
 - [x] Enums das tabelas oficiais: `ListaServicosNacional` (335), `ListaNbs` (917),
       `TipoBeneficioMunicipal`, `TipoImunidadeIssqn`, `TipoExigibilidadeSuspensa`,
       `RegimeApuracaoSimplesNacional`, `TipoRetencaoIssqn`, `TipoTributacaoIssqn`
-- [x] PHPStan level 8 limpo, 433 testes unitários
+- [x] PHPStan level 8 limpo, 471 testes unitários
 - [x] CI no GitHub Actions (PHP 8.2 – 8.5)
 - [x] Validação ponta-a-ponta em homologação SEFIN
 - [x] Examples completos do ciclo de vida

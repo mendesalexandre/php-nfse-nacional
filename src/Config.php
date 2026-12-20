@@ -77,9 +77,10 @@ final class Config
         public readonly int $timeoutConexaoSegundos = 30,
         /**
          * Leiaute/XSD do DPS. Default `null` = decide pelo ambiente:
-         * Homologação → `V1_01_PRODREST` (schema de 20/10/2026, o único que a
-         * produção restrita aceita), Produção → `V1_01`. Passe explicitamente
-         * pra virar a produção quando o SEFIN migrar (ou testar o outro).
+         * Homologação → `V1_02`,
+         * Produção → `V1_01`. Para usar o endpoint de produção v2/NT 009, passe
+         * `LeiauteDps::V1_02`. O default permanece na versão 1.01 durante
+         * a convivência oficial dos dois endpoints.
          */
         public readonly ?LeiauteDps $leiaute = null,
     ) {

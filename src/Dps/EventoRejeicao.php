@@ -7,6 +7,7 @@ namespace PhpNfseNacional\Dps;
 use PhpNfseNacional\DTO\MotivoRejeicao;
 use PhpNfseNacional\Enums\AutorManifestacao;
 use PhpNfseNacional\Exceptions\ValidationException;
+use PhpNfseNacional\Support\ChaveNfse;
 
 /**
  * Evento de Rejeição de NFS-e (manifestação negativa).
@@ -38,9 +39,9 @@ final class EventoRejeicao implements EventoNfse
     ) {
         $errors = [];
 
-        $clean = preg_replace('/\D/', '', $chaveAcesso) ?? '';
-        if (strlen($clean) !== 50) {
-            $errors[] = "Chave de acesso inválida: esperado 50 dígitos (recebeu '{$chaveAcesso}')";
+        $clean = ChaveNfse::normalizar($chaveAcesso);
+        if (!ChaveNfse::valida($clean)) {
+            $errors[] = "Chave de acesso inválida: esperado formato NFS-e 1.01 ou 1.02 (recebeu '{$chaveAcesso}')";
         }
         $this->chaveAcesso = $clean;
 

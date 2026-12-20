@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpNfseNacional\Dps;
 
 use PhpNfseNacional\Exceptions\ValidationException;
+use PhpNfseNacional\Support\ChaveNfse;
 use PhpNfseNacional\Support\Documento;
 
 /**
@@ -47,9 +48,9 @@ final class EventoAnulacaoRejeicao implements EventoNfse
     ) {
         $errors = [];
 
-        $clean = preg_replace('/\D/', '', $chaveAcesso) ?? '';
-        if (strlen($clean) !== 50) {
-            $errors[] = "Chave de acesso inválida: esperado 50 dígitos (recebeu '{$chaveAcesso}')";
+        $clean = ChaveNfse::normalizar($chaveAcesso);
+        if (!ChaveNfse::valida($clean)) {
+            $errors[] = "Chave de acesso inválida: esperado formato NFS-e 1.01 ou 1.02 (recebeu '{$chaveAcesso}')";
         }
         $this->chaveAcesso = $clean;
 
@@ -59,19 +60,21 @@ final class EventoAnulacaoRejeicao implements EventoNfse
         }
         $this->cpfAgente = $cpfLimpo;
 
-        // idEvManifRej é tipo TSIdNumEvento (N, 59 chars) — numérico puro:
-        //   chave(50) + tipoEvento(6) + nSeqEvento(3, zero-padded)
-        // Diferente do atributo Id do <infPedReg> da Rejeição original
-        // (que vem como `PRE` + 50 dígitos chave + 6 dígitos tipoEvento).
-        // O SDK aceita ambos os formatos no input e converte internamente
-        // pro formato esperado pelo XSD.
-        $idLimpo = trim($idEvManifRej);
-        if (preg_match('/^PRE(\d{56})$/', $idLimpo, $m)) {
-            // Veio no formato `PRE` + 56 dígitos — adiciona nSeqEvento=001
-            $idLimpo = $m[1] . '001';
+        // A 1.01 referencia chave+tipo+sequência (59); a 1.02 usa
+        // chave+tipo (56). Mantemos a forma legada no DTO para compatibilidade;
+        // o builder adapta o campo ao XSD selecionado em Config.
+        $idLimpo = strtoupper(trim($idEvManifRej));
+        if (str_starts_with($idLimpo, 'PRE')) {
+            $idLimpo = substr($idLimpo, 3);
         }
-        if (!preg_match('/^\d{59}$/', $idLimpo)) {
-            $errors[] = "idEvManifRej inválido: esperado 59 dígitos puros (chave50+tipoEvento6+nSeq3) ou prefixo PRE+56 dígitos. Recebido: '{$idEvManifRej}'";
+        if (strlen($idLimpo) === 56) {
+            $idLimpo .= '001';
+        }
+        if (strlen($idLimpo) !== 59
+            || !ChaveNfse::valida(substr($idLimpo, 0, 50))
+            || !preg_match('/^[0-9]{9}$/', substr($idLimpo, 50))
+        ) {
+            $errors[] = 'idEvManifRej inválido: esperado chave NFS-e (50) + tipoEvento (6), com sequência (3) opcional ou prefixo PRE';
         }
         $this->idEvManifRej = $idLimpo;
 

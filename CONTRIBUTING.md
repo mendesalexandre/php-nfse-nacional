@@ -4,7 +4,7 @@ Obrigado por considerar contribuir. Esse documento descreve o fluxo esperado pra
 
 ## Stack
 
-- **PHP 8.1+** (CI matrix: 8.1, 8.2, 8.3, 8.4, 8.5)
+- **PHP 8.2+** (CI matrix: 8.2, 8.3, 8.4, 8.5)
 - **PHPUnit 10** pra testes
 - **PHPStan level 8** pra análise estática
 - Sem framework — código é framework-agnostic e roda em Laravel, Symfony, Slim ou bootstrap PHP puro

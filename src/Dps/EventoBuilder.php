@@ -10,6 +10,7 @@ use DOMElement;
 use PhpNfseNacional\Config;
 use PhpNfseNacional\Exceptions\ValidationException;
 use PhpNfseNacional\Support\TextoSanitizador;
+use PhpNfseNacional\Support\ChaveNfse;
 
 /**
  * Constrói o XML genérico de eventos de NFS-e (pedRegEvento).
@@ -50,12 +51,21 @@ final class EventoBuilder
 
     public function build(EventoNfse $evento): string
     {
+        $chaves = [$evento->chaveAcesso()];
+        if ($evento instanceof EventoSubstituicao) {
+            $chaves[] = $evento->chaveSubstituta;
+        }
+        foreach ($chaves as $chave) {
+            if (!ChaveNfse::valida($chave, $this->config->leiauteDps())) {
+                throw new ValidationException(['Chave incompatível com o leiaute do pedido de evento selecionado em Config']);
+            }
+        }
         $dom = new DOMDocument('1.0', 'UTF-8');
         $dom->preserveWhiteSpace = false;
         $dom->formatOutput = false;
 
         $pedReg = $dom->createElementNS(Config::NFSE_NAMESPACE, 'pedRegEvento');
-        $pedReg->setAttribute('versao', Config::LEIAUTE_VERSAO);
+        $pedReg->setAttribute('versao', $this->config->leiauteDps()->versaoXml());
         $dom->appendChild($pedReg);
 
         $infPedReg = $this->el($dom, 'infPedReg');
@@ -79,6 +89,12 @@ final class EventoBuilder
             TextoSanitizador::paraNFSe($evento->descricao(), 60),
         ));
         foreach ($evento->camposGrupo() as $campo => $valor) {
+            if ($evento instanceof EventoAnulacaoRejeicao
+                && $campo === 'idEvManifRej'
+                && $this->config->leiauteDps()->versaoXml() === '1.02'
+            ) {
+                $valor = substr($valor, 0, 56);
+            }
             $grupo->appendChild($this->el(
                 $dom,
                 $campo,
@@ -121,9 +137,12 @@ final class EventoBuilder
 
     private function el(DOMDocument $doc, string $name, ?string $value = null): DOMElement
     {
-        $el = $value !== null ? $doc->createElement($name, $value) : $doc->createElement($name);
+        $el = $doc->createElement($name);
         if ($el === false) {
             throw new ValidationException(["Falha ao criar elemento DOM <{$name}>"]);
+        }
+        if ($value !== null) {
+            $el->appendChild($doc->createTextNode($value));
         }
         return $el;
     }

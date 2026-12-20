@@ -28,7 +28,7 @@ namespace PhpNfseNacional\Dps;
 interface EventoNfse
 {
     /**
-     * Chave de acesso (50 dígitos) da NFS-e à qual o evento se refere.
+     * Chave de acesso (50 caracteres) da NFS-e à qual o evento se refere.
      */
     public function chaveAcesso(): string;
 

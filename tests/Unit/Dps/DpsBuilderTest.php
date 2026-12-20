@@ -70,7 +70,7 @@ final class DpsBuilderTest extends TestCase
         $xpath = new DOMXPath($dom);
         $xpath->registerNamespace('n', 'http://www.sped.fazenda.gov.br/nfse');
 
-        self::assertSame('1.01', $dom->documentElement?->getAttribute('versao'));
+        self::assertSame('1.02', $dom->documentElement?->getAttribute('versao'));
         self::assertSame(1, $xpath->query('//n:DPS')->length);
         self::assertSame(1, $xpath->query('//n:infDPS')->length);
     }
@@ -395,7 +395,8 @@ final class DpsBuilderTest extends TestCase
             $servico,
             new Valores(100.00, 20.00, 4.00),
         );
-        self::assertMatchesRegularExpression('#<cIndOp>\d{6}</cIndOp><tpOper>5</tpOper><indDest>#', $xml);
+        self::assertMatchesRegularExpression('#<cIndOp>\d{6}</cIndOp><tpOper>5</tpOper><valores>#', $xml);
+        self::assertStringContainsString('<indDest>0</indDest><serv>', $xml);
 
         // Sem tpOper nada é emitido.
         $sem = (new DpsBuilder($config))->build(
@@ -1733,7 +1734,7 @@ final class DpsBuilderTest extends TestCase
             comExt: $ce,
         );
 
-        $builder = new DpsBuilder($this->configPadrao());
+        $builder = new DpsBuilder($this->configPadrao(leiaute: LeiauteDps::V1_01));
         $xml = $builder->build(
             new Identificacao(numeroDps: 1),
             $this->tomadorPf(),
@@ -1759,6 +1760,67 @@ final class DpsBuilderTest extends TestCase
         self::assertSame(0, $xpath->query('//n:comExt/n:nRE')->length);
     }
 
+    public function test_comExt_nt009_emite_campos_novos_e_valida_xsd(): void
+    {
+        $ce = new \PhpNfseNacional\DTO\ComercioExterior(
+            modoPrestacao: \PhpNfseNacional\Enums\ModoPrestacao::ConsumoNoExterior,
+            vinculoEntrePartes: \PhpNfseNacional\Enums\VinculoEntrePartes::SemVinculo,
+            codigoMoeda: '220',
+            valorServicoMoeda: null,
+            mecanismoFomentoPrestador: \PhpNfseNacional\Enums\MecanismoFomentoPrestador::Nenhum,
+            mecanismoFomentoTomador: \PhpNfseNacional\Enums\MecanismoFomentoTomador::Nenhum,
+            movimentacaoTemporariaBens: \PhpNfseNacional\Enums\MovimentacaoTemporariaBens::Nao,
+            numeroFatura: '12345',
+            valorFatura: 200.50,
+            numeroDuimp: '123456789012345',
+            numeroDue: '12345678901234',
+            numeroContratoCambio: '98765',
+        );
+        $config = $this->configPadrao(leiaute: LeiauteDps::V1_02);
+        $xml = (new DpsBuilder($config))->build(
+            new Identificacao(numeroDps: 1),
+            $this->tomadorPf(),
+            new Servico('Serviço exportado', '3550308', comExt: $ce),
+            new Valores(100.00, 0.00, 4.00),
+        );
+        self::assertStringContainsString('<nDUE>12345678901234</nDUE>', $xml);
+        self::assertStringContainsString('<nDUIMP>123456789012345</nDUIMP>', $xml);
+        self::assertStringNotContainsString('<vServMoeda>', $xml);
+        self::assertSame([], $this->errosXsd($xml, '1.02', 'DPS_v1.02.xsd'));
+    }
+
+    /** @return iterable<string, array{LeiauteDps, ?float, array<string, string>}> */
+    public static function comercioExteriorIncompativelProvider(): iterable
+    {
+        yield '1.01 sem valor em moeda' => [LeiauteDps::V1_01, null, []];
+        yield '1.01 com fatura da 1.02' => [LeiauteDps::V1_01, 100.0, ['numeroFatura' => '123']];
+        yield '1.02 com campo antigo vServMoeda' => [LeiauteDps::V1_02, 100.0, []];
+        yield '1.02 com DI antiga' => [LeiauteDps::V1_02, null, ['numeroDeclaracaoImportacao' => 'DI123']];
+        yield '1.02 com RE antigo' => [LeiauteDps::V1_02, null, ['numeroRegistroExportacao' => 'RE123']];
+    }
+
+    /** @dataProvider comercioExteriorIncompativelProvider */
+    public function test_comercio_exterior_rejeita_campos_incompativeis_com_leiaute(LeiauteDps $leiaute, ?float $valorMoeda, array $campos): void
+    {
+        $ce = new \PhpNfseNacional\DTO\ComercioExterior(
+            modoPrestacao: \PhpNfseNacional\Enums\ModoPrestacao::ConsumoNoExterior,
+            vinculoEntrePartes: \PhpNfseNacional\Enums\VinculoEntrePartes::SemVinculo,
+            codigoMoeda: '220',
+            valorServicoMoeda: $valorMoeda,
+            mecanismoFomentoPrestador: \PhpNfseNacional\Enums\MecanismoFomentoPrestador::Nenhum,
+            mecanismoFomentoTomador: \PhpNfseNacional\Enums\MecanismoFomentoTomador::Nenhum,
+            movimentacaoTemporariaBens: \PhpNfseNacional\Enums\MovimentacaoTemporariaBens::Nao,
+            numeroDeclaracaoImportacao: $campos['numeroDeclaracaoImportacao'] ?? null,
+            numeroRegistroExportacao: $campos['numeroRegistroExportacao'] ?? null,
+            numeroFatura: $campos['numeroFatura'] ?? null,
+        );
+        $this->expectException(\PhpNfseNacional\Exceptions\ValidationException::class);
+        (new DpsBuilder($this->configPadrao(leiaute: $leiaute)))->build(
+            new Identificacao(numeroDps: 1), $this->tomadorPf(),
+            new Servico('Serviço exportado', '3550308', comExt: $ce), new Valores(100.00, 0.00, 4.00),
+        );
+    }
+
     public function test_comExt_emite_opcionais_nDI_nRE_quando_setados(): void
     {
         $ce = new \PhpNfseNacional\DTO\ComercioExterior(
@@ -1774,7 +1836,7 @@ final class DpsBuilderTest extends TestCase
         );
 
         $servico = new Servico('Servico exportado', '3550308', comExt: $ce);
-        $builder = new DpsBuilder($this->configPadrao());
+        $builder = new DpsBuilder($this->configPadrao(leiaute: LeiauteDps::V1_01));
         $xml = $builder->build(
             new Identificacao(numeroDps: 1),
             $this->tomadorPf(),
@@ -1926,7 +1988,7 @@ final class DpsBuilderTest extends TestCase
             infoCompl: $infoCompl,
         );
 
-        $builder = new DpsBuilder($this->configPadrao());
+        $builder = new DpsBuilder($this->configPadrao(leiaute: LeiauteDps::V1_01));
         $xml = $builder->build(
             new Identificacao(numeroDps: 1),
             $this->tomadorPf(),
@@ -2202,7 +2264,7 @@ final class DpsBuilderTest extends TestCase
     public function test_leiaute_padrao_por_ambiente(): void
     {
         $prest = $this->configPadrao()->prestador;
-        self::assertSame(LeiauteDps::V1_01_PRODREST, (new Config($prest, Ambiente::Homologacao))->leiauteDps());
+        self::assertSame(LeiauteDps::V1_02, (new Config($prest, Ambiente::Homologacao))->leiauteDps());
         self::assertSame(LeiauteDps::V1_01, (new Config($prest, Ambiente::Producao))->leiauteDps());
         self::assertSame(
             LeiauteDps::V1_01_PRODREST,
@@ -2219,6 +2281,8 @@ final class DpsBuilderTest extends TestCase
             'produção, com IBS/CBS' => [LeiauteDps::V1_01, '1.01', 'DPS_v1.01.xsd', true],
             'prod. restrita, sem IBS/CBS' => [LeiauteDps::V1_01_PRODREST, '1.01-prodrest-20261020', 'DPS_v1.01.xsd', false],
             'prod. restrita, com IBS/CBS' => [LeiauteDps::V1_01_PRODREST, '1.01-prodrest-20261020', 'DPS_v1.01.xsd', true],
+            'NT 009 v1.02, sem IBS/CBS' => [LeiauteDps::V1_02, '1.02', 'DPS_v1.02.xsd', false],
+            'NT 009 v1.02, com IBS/CBS' => [LeiauteDps::V1_02, '1.02', 'DPS_v1.02.xsd', true],
         ];
     }
 
@@ -2244,6 +2308,20 @@ final class DpsBuilderTest extends TestCase
             $xp->registerNamespace('n', 'http://www.sped.fazenda.gov.br/nfse');
             self::assertSame('23.15', $xp->query($path)->item(0)?->textContent, $pasta);
         }
+    }
+
+    public function test_homologacao_7711_com_reducao_e_ibscbs(): void
+    {
+        $prestador = $this->configPadrao()->prestador;
+        $config = new Config($prestador, Ambiente::Homologacao, incluirIbsCbs: true, leiaute: LeiauteDps::V1_02);
+        $valores = new Valores(77.11, 23.15, 4.00);
+        $xml = $this->xmlDps($config, $valores);
+
+        self::assertSame(53.96, $valores->baseCalculo());
+        self::assertSame(2.16, $valores->valorIssqn());
+        self::assertStringContainsString('<vAjusteBCISSQN>23.15</vAjusteBCISSQN>', $xml);
+        self::assertStringContainsString('<IBSCBS>', $xml);
+        self::assertSame([], $this->errosXsd($xml, '1.02', 'DPS_v1.02.xsd'));
     }
 
     /** Dedução por documentos só existe no leiaute de produção (V1_01) por enquanto. */
@@ -2317,6 +2395,20 @@ final class DpsBuilderTest extends TestCase
         self::assertSame('cLocEmi', $xp->query('//n:infDPS/n:tpEmit/following-sibling::*[1]')->item(0)?->localName);
         self::assertSame('cNBS', $xp->query('//n:cServ/n:xDescServ/following-sibling::*[1]')->item(0)?->localName);
         self::assertSame('20.00', $xp->query('//n:valores/n:vDedRed/n:vDR')->item(0)?->textContent);
+    }
+
+    public function test_documento_com_chave_102_nao_gera_xml_invalido_na_101(): void
+    {
+        $doc = new \PhpNfseNacional\DTO\DocumentoDeducao(
+            tipo: \PhpNfseNacional\Enums\TipoDeducaoReducao::Materiais,
+            dataEmissaoDocumento: new \DateTimeImmutable('2026-12-20'),
+            valorDedutivel: 50.00,
+            valorDeducao: 30.00,
+            chaveNfse: str_repeat('1', 45) . 'ABCD4',
+        );
+        $this->expectException(\PhpNfseNacional\Exceptions\ValidationException::class);
+        $this->expectExceptionMessage('Chave NFS-e do documento de dedução incompatível');
+        $this->xmlDps($this->configPadrao(leiaute: LeiauteDps::V1_01), new Valores(100.0, 0.0, 4.0, documentosDeducao: [$doc]));
     }
 
     public function test_leiaute_novo_rejeita_documentos_de_deducao_com_erro_claro(): void

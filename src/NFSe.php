@@ -81,7 +81,7 @@ final class NFSe
         ?LoggerInterface $logger = null,
     ): self {
         $logger ??= new NullLogger();
-        $endpoints = new SefinEndpoints($config->ambiente, $config->endpointPersonalizado);
+        $endpoints = new SefinEndpoints($config->ambiente, $config->endpointPersonalizado, $config->leiauteDps());
         $client = new SefinClient($config, $certificate, $endpoints, $http, $logger);
         $signer = new Signer($certificate);
 

@@ -865,7 +865,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
         // Colunas assimétricas: "Data Cientificação" e "Identificação e
         // Assinatura" só precisam de espaço pra uma data (~20 chars);
         // "Nº NFS-e / Chave NFS-e" precisa de muito mais (número + chave
-        // de 50 dígitos, ~60 chars) — dividir em 3 partes iguais estourava
+        // de 50 caracteres, ~60 chars) — dividir em 3 partes iguais estourava
         // a folha.
         // NT 008: DATA CIENTIFICAÇÃO e IDENTIFICAÇÃO E ASSINATURA com 5,09 cm cada;
         // o restante (10,22 cm) é de "Nº NFS-e / Chave NFS-e".
@@ -899,7 +899,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
      * Igual `renderCelula`, mas reduz o tamanho da fonte do valor em
      * degraus até caber na largura da célula — protege contra overflow
      * pra valores de tamanho variável (ex: número da NFS-e não tem
-     * tamanho fixo, a chave de acesso soma 50 dígitos, e nomes
+     * tamanho fixo, a chave de acesso soma 50 caracteres, e nomes
      * institucionais de cartório podem passar de 100 caracteres).
      *
      * Não encolhe indefinidamente (ficaria ilegível): para no piso

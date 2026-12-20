@@ -8,6 +8,7 @@ use PhpNfseNacional\Exceptions\ValidationException;
 use PhpNfseNacional\Sefin\SefinClient;
 use PhpNfseNacional\Sefin\SefinEndpoints;
 use PhpNfseNacional\Sefin\SefinResposta;
+use PhpNfseNacional\Support\ChaveNfse;
 
 /**
  * Download de NFS-e e DANFSE diretamente do Portal Nacional.
@@ -49,7 +50,7 @@ final class DownloadService
      */
     public function pdfDanfse(string $chaveAcesso, int $tentativas = 3): string
     {
-        $this->validarChave($chaveAcesso);
+        $chaveAcesso = $this->validarChave($chaveAcesso);
         return $this->client->baixarDanfse($chaveAcesso, $tentativas);
     }
 
@@ -82,7 +83,7 @@ final class DownloadService
      */
     public function listarEventosNfse(string $chaveAcesso): array
     {
-        $this->validarChave($chaveAcesso);
+        $chaveAcesso = $this->validarChave($chaveAcesso);
         return $this->client->listarEventosNfse($chaveAcesso);
     }
 
@@ -136,18 +137,19 @@ final class DownloadService
      */
     public function consultarNfse(string $chaveAcesso): SefinResposta
     {
-        $this->validarChave($chaveAcesso);
+        $chaveAcesso = $this->validarChave($chaveAcesso);
         return $this->client->get($this->endpoints->consultarNfsePorChave($chaveAcesso));
     }
 
-    private function validarChave(string $chave): void
+    private function validarChave(string $chave): string
     {
-        $clean = preg_replace('/\D/', '', $chave) ?? '';
-        if (strlen($clean) !== 50) {
+        $clean = ChaveNfse::normalizar($chave);
+        if (!ChaveNfse::valida($clean)) {
             throw new ValidationException(
-                ["Chave de acesso inválida: esperado 50 dígitos (recebeu {$clean})"],
+                ["Chave de acesso inválida: esperado formato NFS-e 1.01 ou 1.02 (recebeu {$clean})"],
                 'Download NFS-e',
             );
         }
+        return $clean;
     }
 }

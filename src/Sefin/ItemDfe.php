@@ -23,7 +23,7 @@ final class ItemDfe
          * Tipo do documento. Valores empíricos vistos: `"NFSE"`, `"EVENTO"`.
          */
         public readonly ?string $tipoDocumento,
-        /** Chave de acesso do documento (50 dígitos quando aplicável). */
+        /** Chave de acesso do documento (50 caracteres quando aplicável). */
         public readonly ?string $chaveAcesso,
         /**
          * Tipo de evento — STRING DESCRITIVA, não código numérico.

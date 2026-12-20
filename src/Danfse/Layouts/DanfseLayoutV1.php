@@ -978,7 +978,7 @@ final class DanfseLayoutV1 implements DanfseLayoutStrategy
         if ($chave === null) {
             return '-';
         }
-        $d = preg_replace('/\D/', '', $chave) ?? '';
+        $d = \PhpNfseNacional\Support\ChaveNfse::normalizar($chave);
         return $d !== '' ? $d : '-';
     }
 

@@ -9,6 +9,11 @@ use PHPUnit\Framework\TestCase;
 
 final class DanfseLayoutTest extends TestCase
 {
+    public function test_chave_alfanumerica_v102_preserva_letras(): void
+    {
+        $chave = '1234567891234567800019500000000000000000000ABCD1';
+        self::assertSame($chave, \PhpNfseNacional\Danfse\DanfseLayout::formatarChave($chave));
+    }
     /**
      * Mapeamento `tribISSQN` conforme leiaute SefinNacional V1.00.02
      * (Anexo IV, linha 256). Os valores estavam invertidos antes desse

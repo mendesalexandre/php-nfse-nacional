@@ -12,7 +12,7 @@ use PhpNfseNacional\Enums\CStat;
  * Tipo readonly — quem usar o SDK recebe uma instância imutável.
  *
  * Campos esperados no retorno do SEFIN (decodificado do gzip+base64):
- *   - chave_acesso: 50 dígitos (NFS-e válida) ou null (rejeitado)
+ *   - chave_acesso: 50 caracteres (NFS-e válida) ou null (rejeitado)
  *   - cStat: 100=Emitida, 101=Cancelada, 102=Cancel substituição, 135/155=Evento ok
  *   - xMotivo: mensagem amigável do portal
  *   - protocolo: id da operação no SEFIN

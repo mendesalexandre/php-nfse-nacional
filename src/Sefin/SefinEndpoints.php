@@ -6,6 +6,7 @@ namespace PhpNfseNacional\Sefin;
 
 use PhpNfseNacional\DTO\EndpointPersonalizado;
 use PhpNfseNacional\Enums\Ambiente;
+use PhpNfseNacional\Enums\LeiauteDps;
 
 /**
  * Endpoints REST do Portal Nacional SEFIN.
@@ -19,6 +20,7 @@ use PhpNfseNacional\Enums\Ambiente;
 final class SefinEndpoints
 {
     private const URL_PRODUCAO = 'https://sefin.nfse.gov.br/sefinnacional';
+    private const URL_PRODUCAO_V2 = 'https://sefin.nfse.gov.br/v2';
     private const URL_HOMOLOGACAO = 'https://sefin.producaorestrita.nfse.gov.br/SefinNacional';
 
     // ADN (Ambiente Digital Nacional) — usado pra download de DANFSE.
@@ -30,6 +32,7 @@ final class SefinEndpoints
     public function __construct(
         public readonly Ambiente $ambiente,
         private readonly ?EndpointPersonalizado $endpointPersonalizado = null,
+        private readonly ?LeiauteDps $leiaute = null,
     ) {}
 
     public function baseUrl(): string
@@ -41,7 +44,7 @@ final class SefinEndpoints
             };
         }
         return match ($this->ambiente) {
-            Ambiente::Producao => self::URL_PRODUCAO,
+            Ambiente::Producao => $this->leiaute === LeiauteDps::V1_02 ? self::URL_PRODUCAO_V2 : self::URL_PRODUCAO,
             Ambiente::Homologacao => self::URL_HOMOLOGACAO,
         };
     }

@@ -46,6 +46,9 @@ que usamos como verdade empírica (ver CLAUDE.md). Em conflito entre os dois,
    `vCalcAjusteBCISSQN`) e `vCalcReeRepRes`. Fórmula completa:
    `vDescIncond + vISSQN + vCalcDR + vCalcReeRepRes + vPIS + vCOFINS`.
    (Confirma a reversão da v0.34.0: ISSQN entra mesmo sem `gIBSCBS`.)
+   Desde a v0.48.2, a dedução municipal calculada (`vCalcDR` ou
+   `vCalcAjusteBCISSQN`) só entra nessa soma quando a NFS-e autorizada traz
+   `infNFSe/IBSCBS/valores/vBC`. Veja o caso homologado abaixo.
 4. **"Red. Alíquota IBS / CBS"** mostra os 3 valores `UF / Mun / CBS` (NT: `%/%/%`).
 5. **"Local da Prestação / UF / País"** resolve a UF pelo `cLocPrestacao` e o país
    por `cPaisPrestacao` (antes: UF ausente e `BR` fixo).
@@ -63,6 +66,18 @@ Onde o gerador novo difere do portal real, mantivemos o portal:
 - `Alíquota Aplicada`/percentuais com ` %` (RFB sem espaço/símbolo na alíquota).
 - Canhoto preenchido automaticamente (RFB deixa em branco; bloco é opcional na NT).
 - Município/UF do emitente vêm do XML (RFB resolve pelo IBGE em tabela própria).
+
+## Exclusões de IBS/CBS sem base apurada (v0.48.2)
+
+Em 23/11/2026, o DANFSe local mostrava **R$ 25,31** no campo “Exclusões e
+Reduções da Base de Cálculo”, enquanto o Portal Nacional mostrava **R$ 2,16**.
+O gerador local somava a dedução municipal de R$ 23,15 ao ISSQN apurado de
+R$ 2,16 mesmo com a base de IBS/CBS em branco.
+
+O cálculo do ISSQN já estava correto. Sobre o serviço de R$ 77,11, a dedução
+de R$ 23,15 resultava em base de R$ 53,96 e ISSQN de R$ 2,16 à alíquota de 4%.
+A v0.48.2 corrige apenas a exibição. Nesse caso, a dedução de R$ 23,15 fica no
+quadro do ISSQN e o campo de exclusões de IBS/CBS passa a mostrar R$ 2,16.
 
 ## Pendências investigadas (v0.47.0)
 

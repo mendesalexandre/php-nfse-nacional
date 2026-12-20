@@ -6,6 +6,7 @@ namespace PhpNfseNacional\Dps;
 
 use PhpNfseNacional\DTO\MotivoSubstituicao;
 use PhpNfseNacional\Exceptions\ValidationException;
+use PhpNfseNacional\Support\ChaveNfse;
 
 /**
  * Evento e105102 — Cancelamento por Substituição.
@@ -25,7 +26,7 @@ use PhpNfseNacional\Exceptions\ValidationException;
  * xDesc é enumeração restrita pelo leiaute: exatamente
  * "Cancelamento de NFS-e por Substituição".
  *
- * Validações: ambas as chaves de 50 dígitos, justificativa 15-200 chars
+ * Validações: ambas as chaves de 50 caracteres, justificativa 15-200 chars
  * (quando motivo=Outros), sequencial 1-99.
  */
 final class EventoSubstituicao implements EventoNfse
@@ -43,15 +44,15 @@ final class EventoSubstituicao implements EventoNfse
     ) {
         $errors = [];
 
-        $orig = preg_replace('/\D/', '', $chaveAcesso) ?? '';
-        if (strlen($orig) !== 50) {
-            $errors[] = "Chave da NFS-e original inválida: esperado 50 dígitos (recebeu '{$chaveAcesso}')";
+        $orig = ChaveNfse::normalizar($chaveAcesso);
+        if (!ChaveNfse::valida($orig)) {
+            $errors[] = "Chave da NFS-e original inválida: esperado formato NFS-e 1.01 ou 1.02 (recebeu '{$chaveAcesso}')";
         }
         $this->chaveAcesso = $orig;
 
-        $subst = preg_replace('/\D/', '', $chaveSubstituta) ?? '';
-        if (strlen($subst) !== 50) {
-            $errors[] = "Chave da NFS-e substituidora inválida: esperado 50 dígitos (recebeu '{$chaveSubstituta}')";
+        $subst = ChaveNfse::normalizar($chaveSubstituta);
+        if (!ChaveNfse::valida($subst)) {
+            $errors[] = "Chave da NFS-e substituidora inválida: esperado formato NFS-e 1.01 ou 1.02 (recebeu '{$chaveSubstituta}')";
         }
         if ($orig === $subst && $orig !== '') {
             $errors[] = 'Chave substituidora não pode ser igual à chave original';
