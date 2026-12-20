@@ -7,7 +7,7 @@
 
 SDK PHP framework-agnostic para integração com NFS-e Nacional (Padrão
 Brasileiro SEFIN). Funciona em Laravel, Symfony, projeto vanilla — qualquer
-coisa com PHP 8.1+ e suporte a PSR-3/PSR-18.
+coisa com PHP 8.2+ e suporte a PSR-3/PSR-18.
 
 📖 **Documentação:**
 - Este README — quickstart, instalação, exemplos rápidos
@@ -56,11 +56,11 @@ API pode sofrer ajustes minor antes do `1.0.0`; ver [CHANGELOG](CHANGELOG.md).
 - **Eventos** (`<atvEvento>`) — shows, conferências, etc.
 - **Endereço internacional** (`<endExt>`) em Tomador e Intermediário —
   exportação, marketplace global, tomador estrangeiro
-- Testes desde o dia 1 — **336 testes verdes** em CI (PHP 8.1–8.5)
+- Testes desde o dia 1 — **336 testes verdes** em CI (PHP 8.2–8.5)
 
 ## Requisitos
 
-- PHP **^8.1**
+- PHP **^8.2**
 - Extensões: `dom`, `openssl`, `libxml`, `zlib`, `mbstring`
 - Certificado digital A1 (.pfx) do prestador
 - OpenSSL com legacy provider habilitado (rsa-sha1) — ver
@@ -74,7 +74,7 @@ composer require mendesalexandre/php-nfse-nacional
 
 ### Fontes do DANFSe com TCPDF 7
 
-O DANFSe é gerado com o TCPDF, aceito nas versões 6 e 7. A partir da 7 o TCPDF é uma
+O DANFSe é gerado com o TCPDF 7, que requer PHP 8.2 ou superior. O TCPDF é uma
 fachada sobre o `tecnickcom/tc-lib-pdf` e as fontes **não vêm prontas**: são geradas na
 instalação em `vendor/tecnickcom/tc-lib-pdf-font/target/fonts/`. Sem elas a geração do PDF
 falha com `unable to read file: helvetica.json`.
@@ -511,7 +511,7 @@ src/
       `TipoBeneficioMunicipal`, `TipoImunidadeIssqn`, `TipoExigibilidadeSuspensa`,
       `RegimeApuracaoSimplesNacional`, `TipoRetencaoIssqn`, `TipoTributacaoIssqn`
 - [x] PHPStan level 8 limpo, 336 testes unitários
-- [x] CI no GitHub Actions (PHP 8.1 – 8.5)
+- [x] CI no GitHub Actions (PHP 8.2 – 8.5)
 - [x] Validação ponta-a-ponta em homologação SEFIN
 - [x] Examples completos do ciclo de vida
 - [x] **`<interm>`** (Intermediário) — v0.12.0

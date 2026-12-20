@@ -51,7 +51,7 @@ Para histórico de versões, ver [CHANGELOG.md](CHANGELOG.md).
 composer require mendesalexandre/php-nfse-nacional
 ```
 
-**Requisitos:** PHP 8.1+, ext-dom, ext-openssl, ext-libxml, ext-zlib, ext-mbstring.
+**Requisitos:** PHP 8.2+, ext-dom, ext-openssl, ext-libxml, ext-zlib, ext-mbstring.
 Para emissão real é necessário certificado A1 (.pfx) válido do prestador.
 
 ---

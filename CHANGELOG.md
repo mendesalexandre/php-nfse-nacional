@@ -5,7 +5,13 @@ versionamento conforme [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
-## [0.48.3] — 2026-12-20
+## [0.49.0] — 2026-12-20
+
+### Incompatibilidade
+
+- **PHP mínimo passa de 8.1 para 8.2 e TCPDF mínimo passa para 7.0.** O TCPDF 7 exige
+  PHP 8.2; a linha 6 está vulnerável e é bloqueada pelo Composer. Projetos em PHP 8.1
+  precisam atualizar o PHP antes de adotar esta versão. A matriz CI acompanha o novo mínimo.
 
 ### Corrigido
 
@@ -15,7 +21,7 @@ versionamento conforme [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 
-- **Compatibilidade com TCPDF 7** (`tecnickcom/tcpdf` `^6.7 || ^7.0`). As versões 6.x têm
+- **Compatibilidade com TCPDF 7** (`tecnickcom/tcpdf` `^7.0`). As versões 6.x têm
   alerta de segurança (PKSA-2q83) que o Composer bloqueia por padrão. Com o TCPDF 7 as fontes
   precisam ser geradas na instalação: ver "Fontes do DANFSe com TCPDF 7" no README.
 - `TcpdfSemLink::setTcpdfLink()` só altera `tcpdflink` quando a propriedade existe (o TCPDF 7
