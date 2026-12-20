@@ -45,16 +45,17 @@ $config = new Config(
 - Redução por valor em `vAjusteBC/vAjusteBCISSQN` e leitura do XML autorizado
   para gerar os DANFSe V1 e V2, preservando a chave e a URL de consulta do QR Code.
 
-## Limites desta implementação
+## DTOs de ajuste e novas operações (v0.51.0)
 
-`Valores::$documentosDeducao` mantém a estrutura da 1.01. O novo `docAjusteBC`
-possui tipos e referências diferentes; o builder rejeita esse parâmetro nos
-leiautes pós-RTC antes do envio. A redução por valor (`deducoesReducoes`) está
-coberta na 1.02.
+Use `Valores::$documentosAjusteBc` com `DocumentoAjusteBc` para o grupo
+`docAjusteBC`. `DocumentoDeducao`/`documentosDeducao` continuam sendo a API legada
+1.01; os tipos fiscais não são convertidos automaticamente.
 
-Os novos fatos geradores 99.02 a 99.05, incluindo os grupos específicos de bens
-e condomínios, ainda não possuem DTOs próprios. A seleção de `V1_02` não significa
-cobertura de todos os grupos opcionais da NT 009.
+Os grupos de imóveis, bens móveis e condomínios estão disponíveis em
+`Servico::$imovel`, `$bensMoveis` e `$condominio`, com os códigos 99.02 a 99.05
+adicionados a `ListaServicosNacional`. Consulte [os DTOs, limites e exemplos](dtos-rtc.md).
+A seleção de `V1_02` não implica cobertura de todos os demais grupos opcionais
+da NT 009 nem substitui as regras fiscais de autorização da SEFIN.
 
 ## Validação em 20/12/2026
 

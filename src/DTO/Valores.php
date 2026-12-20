@@ -193,6 +193,10 @@ final class Valores
          * Default `null` = omitido.
          */
         public readonly ?TribRegular $tribRegular = null,
+        /** @var array<int, DocumentoAjusteBc> Documentos de ajuste, exclusivos da 1.02. */
+        public readonly array $documentosAjusteBc = [],
+        /** Desconto condicionado declarado: vDescCond; não reduz a base do ISSQN. */
+        public readonly float $descontoCondicionado = 0.0,
     ) {
         $errors = [];
 
@@ -252,6 +256,11 @@ final class Valores
             }
         }
 
+        \PhpNfseNacional\Support\ValidacaoRtc::lista($errors, 'documentosAjusteBc', $documentosAjusteBc, DocumentoAjusteBc::class, 0, 1000);
+        \PhpNfseNacional\Support\ValidacaoRtc::valor($errors, 'descontoCondicionado', $descontoCondicionado);
+        if ($documentosDeducao !== [] && $documentosAjusteBc !== []) {
+            $errors[] = 'documentosDeducao (legado) e documentosAjusteBc (1.02) não podem coexistir';
+        }
         if (!empty($errors)) {
             throw new ValidationException($errors, 'Valores inválidos');
         }

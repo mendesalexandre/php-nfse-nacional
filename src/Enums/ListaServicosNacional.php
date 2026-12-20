@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace PhpNfseNacional\Enums;
 
 /**
- * Lista de Serviços da LC 116/2003 — códigos `cTribNac` (6 dígitos IISSDD).
+ * Lista de Serviços da LC 116/2003 e operações da NT 009 — códigos `cTribNac` (6 dígitos IISSDD).
  *
  * Cada `case` mapeia código → descrição (truncada no comentário inline,
  * íntegra em `descricao()`). Use `->value` pra obter o código pro DPS.
  *
  * Estrutura do código:
- *   - II (dígitos 1-2) = item (01-40), grupo da LC 116/2003
+ *   - II (dígitos 1-2) = item (01-40) da LC 116/2003 ou grupo 99 da NT 009
  *   - SS (dígitos 3-4) = subitem
  *   - DD (dígitos 5-6) = desdobro (definido por leiaute SEFIN quando
  *     a LC 116 não traz nesse nível)
@@ -361,6 +361,14 @@ enum ListaServicosNacional: string
     case S390101 = '390101'; // Serviços de ourivesaria e lapidação (quando o material for fornecido pelo tomador do serviço).
     case S400101 = '400101'; // Obras de arte sob encomenda.
     case S990101 = '990101'; // Serviços sem a incidência de ISSQN e ICMS
+    case S990201 = '990201'; // Operações com bens imateriais não classificados em itens anteriores.
+    case S990301 = '990301'; // Locação de bens imóveis.
+    case S990302 = '990302'; // Cessão onerosa de bens imóveis.
+    case S990303 = '990303'; // Arrendamento de bens imóveis.
+    case S990304 = '990304'; // Servidão, cessão de uso ou de espaço de bens imóveis sem incidência de ISSQN.
+    case S990305 = '990305'; // Permissão de uso ou direito de passagem de bens imóveis sem incidência de ISSQN.
+    case S990401 = '990401'; // Locação de bens móveis.
+    case S990501 = '990501'; // Operações condominiais.
 
     /**
      * Retorna a descrição do serviço
@@ -704,6 +712,14 @@ enum ListaServicosNacional: string
             self::S380101 => 'Serviços de museologia.',
             self::S390101 => 'Serviços de ourivesaria e lapidação (quando o material for fornecido pelo tomador do serviço).',
             self::S400101 => 'Obras de arte sob encomenda.',
+            self::S990201 => 'Operações com bens imateriais não classificados em itens anteriores',
+            self::S990301 => 'Locação de bens imóveis',
+            self::S990302 => 'Cessão onerosa de bens imóveis',
+            self::S990303 => 'Arrendamento de bens imóveis',
+            self::S990304 => 'Servidão, cessão de uso ou de espaço de bens imóveis sem incidência de ISSQN',
+            self::S990305 => 'Permissão de uso ou direito de passagem de bens imóveis sem incidência de ISSQN',
+            self::S990401 => 'Locação de bens móveis',
+            self::S990501 => 'Operações condominiais',
             self::S990101 => 'Serviços sem a incidência de ISSQN e ICMS',
         };
     }

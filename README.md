@@ -17,7 +17,7 @@ coisa com PHP 8.2+ e suporte a PSR-3/PSR-18.
 
 ## Status
 
-**Versão publicada: [v0.50.0](https://github.com/mendesalexandre/php-nfse-nacional/releases/tag/v0.50.0).**
+**Versão publicada: [v0.51.0](https://github.com/mendesalexandre/php-nfse-nacional/releases/tag/v0.51.0).**
 Requer PHP 8.2+ e TCPDF 7.
 
 Ciclo de vida da NFS-e completo: **emissão, consulta, cancelamento, substituição,
@@ -28,7 +28,7 @@ manifestação, download (com retry), DANFSe NT 008/2026 e Distribuição de DFe
 **PIS/COFINS e retenções federais** (`<tribFed>`), `<tribMun>` completo
 (imunidade, exportação, benefício municipal, exigibilidade suspensa).
 **XSDs oficiais** versionados em `docs/schemas/`. PHPStan level 8 limpo,
-**471 testes verdes**, validado ponta-a-ponta em homologação SEFIN. Pré-1.0 —
+**545 testes verdes**, validado ponta-a-ponta em homologação SEFIN. Pré-1.0 —
 API pode sofrer ajustes minor antes do `1.0.0`; ver [CHANGELOG](CHANGELOG.md).
 
 ## Por que
@@ -37,8 +37,8 @@ API pode sofrer ajustes minor antes do `1.0.0`; ver [CHANGELOG](CHANGELOG.md).
 - Suporte à **NT 008/2026** (novo DANFSe válido a partir de 1º/jul/2026)
 - Cobertura tributária ampla: imunidade, exportação, benefício municipal,
   exigibilidade suspensa, dispensa de ISSQN para MEI
-- Tabelas oficiais como enums tipados: `ListaServicosNacional` (335 cases da
-  LC 116/2003) e `ListaNbs` (917 cases)
+- Tabelas oficiais como enums tipados: `ListaServicosNacional` (343 cases da
+  LC 116/2003 e NT 009) e `ListaNbs` (917 cases)
 - Sem dependência de framework — funciona em Laravel, Symfony, projetos vanilla
 - **Intermediário** (`<interm>`) — marketplaces, plataformas de delivery,
   agências de turismo
@@ -59,7 +59,7 @@ API pode sofrer ajustes minor antes do `1.0.0`; ver [CHANGELOG](CHANGELOG.md).
 - **Eventos** (`<atvEvento>`) — shows, conferências, etc.
 - **Endereço internacional** (`<endExt>`) em Tomador e Intermediário —
   exportação, marketplace global, tomador estrangeiro
-- Testes desde o dia 1 — **471 testes verdes** em CI (PHP 8.2–8.5)
+- Testes desde o dia 1 — **545 testes verdes** em CI (PHP 8.2–8.5)
 
 ## Requisitos
 
@@ -72,7 +72,7 @@ API pode sofrer ajustes minor antes do `1.0.0`; ver [CHANGELOG](CHANGELOG.md).
 ## Instalação
 
 ```bash
-composer require mendesalexandre/php-nfse-nacional:^0.50.0
+composer require mendesalexandre/php-nfse-nacional:^0.51.0
 ```
 
 ### Atualização para a v0.49.0
@@ -127,6 +127,10 @@ A seleção vale também para consultas e eventos. A emissão, consulta, downloa
 XML, geração dos DANFSe V1/V2 e cancelamento foram validados em homologação com
 chaves alfanuméricas. Veja o [escopo e os limites do suporte à 1.02](docs/leiaute-1.02.md),
 incluindo comércio exterior, dedução por documentos e operações 99.02 a 99.05.
+
+Desde a **v0.51.0**, `DocumentoAjusteBc` e os DTOs de imóveis, bens móveis e
+condomínio permitem preencher esses grupos na 1.02. Veja [a referência com exemplos](docs/dtos-rtc.md)
+e o [gerador local de XML](examples/gerar-dps-rtc.php), que usa dados fictícios e não emite notas.
 
 ## Uso rápido
 
@@ -540,10 +544,10 @@ src/
 - [x] **DFe paginado** (`GET /contribuintes/DFe/{NSU}`) — caixa postal do CNPJ
 - [x] **Listagem de eventos por NFS-e** (`GET /contribuintes/NFSe/{chave}/Eventos`)
 - [x] **Verificação idempotente** de DPS (`HEAD /dps/{id}`)
-- [x] Enums das tabelas oficiais: `ListaServicosNacional` (335), `ListaNbs` (917),
+- [x] Enums das tabelas oficiais: `ListaServicosNacional` (343), `ListaNbs` (917),
       `TipoBeneficioMunicipal`, `TipoImunidadeIssqn`, `TipoExigibilidadeSuspensa`,
       `RegimeApuracaoSimplesNacional`, `TipoRetencaoIssqn`, `TipoTributacaoIssqn`
-- [x] PHPStan level 8 limpo, 471 testes unitários
+- [x] PHPStan level 8 limpo, 545 testes unitários
 - [x] CI no GitHub Actions (PHP 8.2 – 8.5)
 - [x] Validação ponta-a-ponta em homologação SEFIN
 - [x] Examples completos do ciclo de vida

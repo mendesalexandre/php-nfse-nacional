@@ -36,7 +36,7 @@ Na v1.02, `indDest` passa de `IBSCBS` para `infDPS` e é obrigatório mesmo sem
 `nDI`/`nRE` por `nDUIMP?`/`nDUE?`, e adiciona `nContCambio?`.
 O XSD também adiciona grupos de condomínio e campos de representação do
 emitente na NFS-e autorizada. Consulte o Anexo I antes de usar as novas
-operações 99.02 a 99.05, que exigem dados próprios ainda não expostos no SDK.
+operações 99.02 a 99.05. Seus DTOs estão descritos em [`dtos-rtc.md`](dtos-rtc.md).
 
 `schemas/diff-1.01-vs-prodrest-20261020.diff` traz a diferença entre os dois
 `1.01` (só `tiposComplexos` e `tiposSimples` mudam; fim de linha ignorado).
@@ -63,8 +63,9 @@ DPS. Default `null` = por ambiente: **Homologação → `V1_02`**,
 **Produção → `V1_01`**. Para usar a produção v2, passe
 `new Config(..., leiaute: LeiauteDps::V1_02)`. O leiaute
 `V1_01_PRODREST` permanece disponível para reproduzir testes históricos.
-Limitação: `documentosDeducao` (`docAjusteBC`) ainda não mapeado no leiaute
-novo — lança `ValidationException`; dedução por valor (`vAjusteBCISSQN`) ok.
+Na 1.02, `documentosAjusteBc`/`DocumentoAjusteBc` geram `docAjusteBC`.
+`documentosDeducao` continua exclusivo da estrutura legada da 1.01.
+Dedução por valor (`vAjusteBCISSQN`) também está disponível.
 
 Para validar o XML gerado localmente (reproduz o erro do SEFIN):
 

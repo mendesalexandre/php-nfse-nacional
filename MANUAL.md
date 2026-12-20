@@ -196,7 +196,7 @@ Imutável. Habilite `debugLogPayload: true` quando estiver investigando rejeiç�
 
 > **`incluirIbsCbs` (Reforma Tributária):** default `false`. Quando `true`, inclui o bloco `<IBSCBS>` no DPS de envio. Validado em homologação que SEFIN aceita DPS com OU sem o bloco — quando ausente, o IBSCBS também não aparece na resposta autorizada (opt-in pelo emissor). A Reforma está em rampa de subida (alíquotas simbólicas em 2026: IBS UF 0.10%, IBS Mun 0%, CBS 0.90%); deixe `false` enquanto não for obrigatório. Independente desse toggle, o DANFSe local SEMPRE renderiza IBS/CBS se vier no XML autorizado.
 
-> **`leiaute` (NT 009):** `new Config($prestador, ambiente: Ambiente::Producao, leiaute: LeiauteDps::V1_02)` gera DPS e pedidos de evento com `versao="1.02"` e usa `https://sefin.nfse.gov.br/v2`. O padrão de produção continua 1.01 durante a convivência oficial. A API v2 aceita apenas XML 1.02; os serviços ADN de contribuinte e parâmetros municipais usam suas rotas próprias. Para comércio exterior na 1.02, passe `valorServicoMoeda: null` e, quando aplicável, os novos campos `numeroFatura`, `valorFatura`, `numeroDuimp`, `numeroDue` e `numeroContratoCambio` no DTO `ComercioExterior`. Os novos fatos geradores 99.02 a 99.05 ainda não têm DTO específico neste SDK.
+> **`leiaute` (NT 009):** `new Config($prestador, ambiente: Ambiente::Producao, leiaute: LeiauteDps::V1_02)` gera DPS e pedidos de evento com `versao="1.02"` e usa `https://sefin.nfse.gov.br/v2`. O padrão de produção continua 1.01 durante a convivência oficial. A API v2 aceita apenas XML 1.02; os serviços ADN de contribuinte e parâmetros municipais usam suas rotas próprias. Para comércio exterior na 1.02, passe `valorServicoMoeda: null` e, quando aplicável, os novos campos `numeroFatura`, `valorFatura`, `numeroDuimp`, `numeroDue` e `numeroContratoCambio` no DTO `ComercioExterior`. Desde a v0.51.0, os novos grupos estão expostos nos [DTOs RTC](docs/dtos-rtc.md).
 
 > **`endpointPersonalizado`:** default `null` (usa os domínios nacionais `sefin.nfse.gov.br`/`sefin.producaorestrita.nfse.gov.br`). Alguns municípios seguem o leiaute nacional mas hospedam a própria infraestrutura (IP próprio, subdomínio da prefeitura) — quando souber que é o caso do município do prestador, passe um `EndpointPersonalizado(producao: '...', homologacao: '...')`. Este SDK não mantém uma lista curada de municípios que precisam disso; é responsabilidade de quem integra saber e configurar. Só afeta as chamadas SEFIN (emissão, consulta, eventos) — ADN (download de DANFSe oficial, sincronização de DFe) continua nos domínios nacionais, infraestrutura compartilhada que municípios não replicam.
 >
@@ -1045,6 +1045,23 @@ final class ExigibilidadeSuspensa
 
 > **⚠ Achado: `numeroProcesso` exige 30 dígitos**, não CNJ (20) nem Receita Federal (17). Confirmado contra `docs/schemas/1.01/tiposSimples_v1.01.xsd` — pattern `TSNumProcExigSuspensa = [0-9]{30}`. Convenção comum: CNJ + 10 zeros de padding.
 
+### DTOs da NT 009 (v0.51.0)
+
+- `Valores::$documentosAjusteBc`: até 1.000 `DocumentoAjusteBc`. O documento
+  referenciado é `DocumentoFiscalNacional`, `DocumentoFiscalOutro` ou
+  `DocumentoNaoFiscal`, com `Fornecedor` opcional.
+- `Servico::$imovel`: `Imovel` com `LocacaoImovel`, `UnidadeImobiliaria`,
+  `EnderecoImovel` e `AjusteLocacaoImovel`.
+- `Servico::$bensMoveis`: até 1.000 `BemMovel` (NCM, descrição, quantidade).
+- `Servico::$condominio`: `Condominio` com `CobrancaCondominio`,
+  `DetalheCobrancaCondominio` e `DescontoCondominio`.
+- `Valores::$descontoCondicionado`: valor de `vDescCond`; não reduz
+  `Valores::baseCalculo()`.
+
+Os grupos novos exigem leiaute 1.02; os grupos de operação em `IBSCBS` também
+exigem `incluirIbsCbs: true`. Consulte [a referência e os exemplos](docs/dtos-rtc.md).
+Os documentos da 1.01 permanecem na API legada abaixo.
+
 ### `DocumentoDeducao`
 
 ```php
@@ -1116,6 +1133,8 @@ final class Valores
         public readonly string $cClassTrib = '000001',                   // <gIBSCBS/cClassTrib>, 6 dígitos
         public readonly ?string $cCredPres = null,                       // <gIBSCBS/cCredPres>, 2 dígitos
         public readonly ?TribRegular $tribRegular = null,                // <gIBSCBS/gTribRegular>
+        public readonly array $documentosAjusteBc = [],                 // 1.02: <vAjusteBC/documentos/docAjusteBC>
+        public readonly float $descontoCondicionado = 0.0,              // <vDescCond>
     );
 
     public function baseCalculo(): float;   // valorServicos − descIncond − deducoesReducoes
@@ -1369,7 +1388,7 @@ enum EnvioMdic: int {
 // ─── Tabelas oficiais (LC 116 + NBS) ───
 
 enum ListaServicosNacional: string {
-    // 335 cases — códigos cTribNac de 6 dígitos (item LC 116 + subitem + desdobro)
+    // 343 cases — códigos cTribNac de 6 dígitos (LC 116 + NT 009)
     case S010101 = '010101';  // Análise e desenvolvimento de sistemas
     case S010201 = '010201';  // Programação
     case S210101 = '210101';  // Serviços notariais e de registro

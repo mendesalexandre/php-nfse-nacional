@@ -5,6 +5,38 @@ versionamento conforme [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.51.0] — 2026-12-20
+
+### Adicionado
+
+- **15 DTOs e seis enums da NT 009:** `DocumentoAjusteBc` com referências
+  nacionais, outros documentos fiscais e documentos não fiscais e fornecedor;
+  imóveis, locação, unidades e ajustes; bens móveis; condomínio, cobranças,
+  detalhamentos e descontos. Validação de formatos, escolhas exclusivas,
+  valores finitos e limites de ocorrência do XSD 1.02.
+- `Valores::$documentosAjusteBc` gera `vAjusteBC/documentos/docAjusteBC`;
+  `Servico::$imovel`, `$bensMoveis` e `$condominio` geram os grupos em `IBSCBS`.
+  Os campos foram acrescentados ao final dos construtores existentes.
+- Oito códigos em `ListaServicosNacional`: 99.02.01, 99.03.01–99.03.05,
+  99.04.01 e 99.05.01. A 99.02 usa os campos comuns, sem grupo XML específico.
+- `Valores::$descontoCondicionado` gera `vDescCond`. Helpers explícitos de
+  valores proporcionais de copropriedade e de somas condominiais; os valores
+  da emissão e da tributação não são sobrescritos pelo SDK.
+- Guia `docs/dtos-rtc.md` e exemplo local `examples/gerar-dps-rtc.php`, sem
+  certificado ou chamadas HTTP.
+
+### Validação e compatibilidade
+
+- DPS completos dos oito códigos e de todas as referências de ajuste validados
+  contra o XSD 1.02. Testes de fornecedor nacional/estrangeiro, escape XML,
+  limites inclusivos, coleções inválidas e rejeição no leiaute antigo.
+- `DocumentoDeducao` permanece na 1.01; não há conversão automática para
+  `DocumentoAjusteBc`. Os DTOs novos são rejeitados fora da 1.02 e os grupos
+  de operação não são descartados silenciosamente se `IBSCBS` estiver desativado.
+- Caso documental tipo 99 enviado à homologação recebeu E0450 por parametrização
+  municipal. Não houve autorização desse caso; os novos grupos têm validação
+  estrutural pelo XSD, sem alegação de autorização fiscal das operações 99.
+
 ## [0.50.0] — 2026-12-20
 
 ### Adicionado

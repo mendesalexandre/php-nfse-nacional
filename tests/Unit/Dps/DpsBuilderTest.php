@@ -2423,7 +2423,7 @@ final class DpsBuilderTest extends TestCase
         $valores = new Valores(valorServicos: 100.00, deducoesReducoes: 0.0, aliquotaIssqnPercentual: 4.00, documentosDeducao: [$doc]);
 
         $this->expectException(\PhpNfseNacional\Exceptions\ValidationException::class);
-        $this->expectExceptionMessage('Dedução por documentos indisponível');
+        $this->expectExceptionMessage('Documento de dedução legado incompatível');
         $this->xmlDps($this->configPadrao(leiaute: LeiauteDps::V1_01_PRODREST), $valores);
     }
 }

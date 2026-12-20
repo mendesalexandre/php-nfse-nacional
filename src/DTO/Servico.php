@@ -82,6 +82,12 @@ final class Servico
          * recebimento concomitantes.
          */
         public readonly ?string $tpOper = null,
+        /** Grupo IBSCBS/imovel, exclusivo do leiaute 1.02. */
+        public readonly ?Imovel $imovel = null,
+        /** @var array<int, BemMovel> Itens IBSCBS/bensMoveis, até 1000. */
+        public readonly array $bensMoveis = [],
+        /** Grupo IBSCBS/condominios, exclusivo do leiaute 1.02. */
+        public readonly ?Condominio $condominio = null,
     ) {
         $this->cTribNac = $cTribNac instanceof ListaServicosNacional ? $cTribNac->value : $cTribNac;
         $this->cNBS = $cNBS instanceof ListaNbs ? $cNBS->value : $cNBS;
@@ -107,6 +113,7 @@ final class Servico
             $errors[] = "cTribMun inválido: {$cTribMun} (esperado 3 dígitos)";
         }
 
+        \PhpNfseNacional\Support\ValidacaoRtc::lista($errors, 'bensMoveis', $bensMoveis, BemMovel::class, 0, 1000);
         if (!empty($errors)) {
             throw new ValidationException($errors, 'Serviço inválido');
         }

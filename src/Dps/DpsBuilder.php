@@ -68,6 +68,7 @@ final class DpsBuilder
         Valores $valores,
         ?Intermediario $intermediario = null,
     ): string {
+        $this->validarGruposRtc($servico, $valores);
         $dom = new DOMDocument('1.0', 'UTF-8');
         $dom->preserveWhiteSpace = false;
         $dom->formatOutput = false;
@@ -102,6 +103,40 @@ final class DpsBuilder
             throw new ValidationException(['Falha ao serializar XML do DPS']);
         }
         return $xml;
+    }
+
+    private function validarGruposRtc(Servico $servico, Valores $valores): void
+    {
+        $grupos = $servico->imovel !== null || $servico->bensMoveis !== [] || $servico->condominio !== null;
+        $operacaoNova = in_array(substr($servico->cTribNac, 0, 4), ['9902', '9903', '9904', '9905'], true);
+        $erros = [];
+        if (($grupos || $operacaoNova || $valores->documentosAjusteBc !== []) && $this->config->leiauteDps()->versaoXml() !== '1.02') {
+            $erros[] = 'Os novos DTOs e operações 99.02–99.05 requerem LeiauteDps::V1_02';
+        }
+        if (($grupos || $operacaoNova) && !$this->config->incluirIbsCbs) {
+            $erros[] = 'Os grupos de imóveis, bens móveis e condomínios e operações 99.02–99.05 requerem incluirIbsCbs=true';
+        }
+        if (str_starts_with($servico->cTribNac, '9903') && $servico->imovel?->locacao === null) {
+            $erros[] = 'Operações 99.03 requerem imovel com locacao';
+        }
+        if ($servico->cTribNac === '990401' && $servico->bensMoveis === []) {
+            $erros[] = 'Operação 99.04.01 requer ao menos um BemMovel';
+        }
+        if ($servico->bensMoveis !== [] && $servico->cTribNac !== '990401') {
+            $erros[] = 'bensMoveis só pode ser informado para 99.04.01';
+        }
+        if ($servico->cTribNac === '990501' && ($servico->condominio === null || $servico->imovel === null)) {
+            $erros[] = 'Operação 99.05.01 requer condominio e imovel';
+        }
+        if ($servico->condominio !== null && $servico->cTribNac !== '990501') {
+            $erros[] = 'condominio só pode ser informado para 99.05.01';
+        }
+        if ($servico->imovel?->locacao !== null && !str_starts_with($servico->cTribNac, '9903')) {
+            $erros[] = 'locacao só pode ser informada para operações 99.03';
+        }
+        if ($erros !== []) {
+            throw new ValidationException($erros, 'Grupos da NT 009 incompatíveis com a emissão');
+        }
     }
 
     /**
@@ -463,11 +498,14 @@ final class DpsBuilder
         $valNode->appendChild($vServPrest);
 
         // vDescCondIncond (opcional)
-        if ($valores->descontoIncondicionado > 0) {
+        if ($valores->descontoIncondicionado > 0 || $valores->descontoCondicionado > 0) {
             $vDesc = $this->el($doc, 'vDescCondIncond');
-            $vDesc->appendChild($this->el($doc, 'vDescIncond',
-                number_format($valores->descontoIncondicionado, 2, '.', ''),
-            ));
+            if ($valores->descontoIncondicionado > 0) {
+                $vDesc->appendChild($this->el($doc, 'vDescIncond', number_format($valores->descontoIncondicionado, 2, '.', '')));
+            }
+            if ($valores->descontoCondicionado > 0) {
+                $vDesc->appendChild($this->el($doc, 'vDescCond', number_format($valores->descontoCondicionado, 2, '.', '')));
+            }
             $valNode->appendChild($vDesc);
         }
 
@@ -476,20 +514,27 @@ final class DpsBuilder
         // O DTO Valores já valida que ambos não coexistem.
         $leiauteNovo = $this->config->leiauteDps()->isPosRtc20261020();
         if ($leiauteNovo && count($valores->documentosDeducao) > 0) {
-            // `docDedRed` virou `docAjusteBC` (NT 009 §2.3) com estrutura
-            // diferente (tpAjusteBC, vTotDoc, vAjusteAplic, choice DFe/outro).
-            // Ainda não mapeado — falhar é melhor que enviar XML inválido.
+            // DocumentoDeducao pertence ao leiaute legado. A estrutura nova
+            // usa DocumentoAjusteBc, sem conversão implícita de tipos fiscais.
             throw new \PhpNfseNacional\Exceptions\ValidationException(
-                ['documentosDeducao ainda não suportado nos leiautes pós-RTC, incluindo 1.02 (docAjusteBC); use deducoesReducoes (valor) ou Config::$leiaute = LeiauteDps::V1_01'],
-                'Dedução por documentos indisponível no leiaute novo',
+                ['documentosDeducao usa o formato legado; na 1.02 use documentosAjusteBc com DocumentoAjusteBc'],
+                'Documento de dedução legado incompatível com o leiaute novo',
             );
         }
-        if ($leiauteNovo && $valores->deducoesReducoes > 0) {
+        if ($leiauteNovo && ($valores->deducoesReducoes > 0 || $valores->documentosAjusteBc !== [])) {
             // vDedRed/vDR → vAjusteBC/vAjusteBCISSQN (choice com pAjusteBCISSQN)
             $vAjusteBC = $this->el($doc, 'vAjusteBC');
-            $vAjusteBC->appendChild($this->el($doc, 'vAjusteBCISSQN',
-                number_format($valores->deducoesReducoes, 2, '.', ''),
-            ));
+            if ($valores->deducoesReducoes > 0) {
+                $vAjusteBC->appendChild($this->el($doc, 'vAjusteBCISSQN', number_format($valores->deducoesReducoes, 2, '.', '')));
+            }
+            if ($valores->documentosAjusteBc !== []) {
+                $documentos = $this->el($doc, 'documentos');
+                $rtc = new GruposRtcBuilder();
+                foreach ($valores->documentosAjusteBc as $ajuste) {
+                    $documentos->appendChild($rtc->documento($doc, $ajuste));
+                }
+                $vAjusteBC->appendChild($documentos);
+            }
             $valNode->appendChild($vAjusteBC);
         } elseif (count($valores->documentosDeducao) > 0) {
             $vDedRed = $this->el($doc, 'vDedRed');
@@ -693,6 +738,17 @@ final class DpsBuilder
         // 1 = destinatário é outra pessoa/empresa diferente do tomador.
         if ($this->config->leiauteDps()->versaoXml() !== '1.02') {
             $ibscbs->appendChild($this->el($doc, 'indDest', '0'));
+        }
+
+        $rtc = new GruposRtcBuilder();
+        if ($servico->imovel !== null) {
+            $ibscbs->appendChild($rtc->imovel($doc, $servico->imovel));
+        }
+        foreach ($servico->bensMoveis as $bem) {
+            $ibscbs->appendChild($rtc->bemMovel($doc, $bem));
+        }
+        if ($servico->condominio !== null) {
+            $ibscbs->appendChild($rtc->condominio($doc, $servico->condominio));
         }
 
         // valores > trib > gIBSCBS (estrutura mínima)
