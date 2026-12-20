@@ -22,7 +22,7 @@
         "psr/http-factory": "^1.0",
         "psr/log": "^3.0",
         "guzzlehttp/guzzle": "^7.15.2",
-        "tecnickcom/tcpdf": "^6.7"
+        "tecnickcom/tcpdf": "^6.7 || ^7.0"
     },
     "require-dev": {
         "phpunit/phpunit": "^10.0",
@@ -44,7 +44,16 @@
         "test-coverage": "phpunit --coverage-html coverage",
         "phpstan": "phpstan analyse --memory-limit=512M",
         "cs": "php-cs-fixer fix --dry-run --diff",
-        "cs-fix": "php-cs-fixer fix"
+        "cs-fix": "php-cs-fixer fix",
+        "tc-lib-pdf-fonts": [
+            "[ ! -d vendor/tecnickcom/tc-lib-pdf-font ] || [ -f vendor/tecnickcom/tc-lib-pdf-font/target/fonts/core/helvetica.json ] || php vendor/tecnickcom/tc-lib-pdf-font/util/build_fonts.php"
+        ],
+        "post-install-cmd": [
+            "@tc-lib-pdf-fonts"
+        ],
+        "post-update-cmd": [
+            "@tc-lib-pdf-fonts"
+        ]
     },
     "config": {
         "sort-packages": true,

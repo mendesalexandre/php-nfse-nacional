@@ -5,11 +5,31 @@ versionamento conforme [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.48.3] — 2026-12-20
+
+### Corrigido
+
+- Removidas referências ao município do emissor de homologação da documentação.
+- O teste de sanitização agora cobre também os arquivos de `docs/`.
+- Compatibilidade da análise estática com TCPDF 6 e 7 no rodapé e na medição de texto do DANFSe V1.
+
+### Alterado
+
+- **Compatibilidade com TCPDF 7** (`tecnickcom/tcpdf` `^6.7 || ^7.0`). As versões 6.x têm
+  alerta de segurança (PKSA-2q83) que o Composer bloqueia por padrão. Com o TCPDF 7 as fontes
+  precisam ser geradas na instalação: ver "Fontes do DANFSe com TCPDF 7" no README.
+- `TcpdfSemLink::setTcpdfLink()` só altera `tcpdflink` quando a propriedade existe (o TCPDF 7
+  não tem mais o link no rodapé); evita criar propriedade dinâmica, *deprecated* no PHP 8.2+.
+- **DANFSe:** logos (NFS-e e logo do prestador) passados ao TCPDF como conteúdo (`'@' . bytes`)
+  em vez de caminho, via `DanfseLayout::imagemParaPdf()`. O TCPDF 7 só lê arquivos locais do
+  diretório corrente, do script, do temporário e de `K_ALLOWED_PATHS`; com a biblioteca no
+  `vendor/` e o script em outra pasta a geração falhava com "Unable to read image file".
+
 ## [0.48.2] — 2026-11-23
 
 ### Corrigido
 
-- **DANFSe:** sem base de IBS/CBS apurada, a dedução municipal calculada fica apenas no quadro do ISSQN. O campo de exclusões de IBS/CBS segue a exibição do Portal Nacional para o caso de Sinop (R$ 2,16).
+- **DANFSe:** sem base de IBS/CBS apurada, a dedução municipal calculada fica apenas no quadro do ISSQN. O campo de exclusões de IBS/CBS segue a exibição do Portal Nacional para o caso homologado (R$ 2,16).
 
 ## [0.48.1] — 2026-11-20
 

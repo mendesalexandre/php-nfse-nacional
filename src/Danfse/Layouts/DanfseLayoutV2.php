@@ -153,7 +153,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
         $logoPath = __DIR__ . '/../../../resources/assets/logo-nfse-horizontal.png';
         if (file_exists($logoPath)) {
             $this->pdf->Image(
-                $logoPath,
+                DanfseLayout::imagemParaPdf($logoPath),
                 $marginX + 1,
                 $y + 1,
                 DanfseLayout::cmToMm(4.0),
@@ -310,7 +310,7 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
             $yLogo = DanfseLayout::cmToMm($this->cursorY + 0.05);
             try {
                 $this->pdf->Image(
-                    (string) $this->custom->logoPrestadorPath,
+                    DanfseLayout::imagemParaPdf((string) $this->custom->logoPrestadorPath),
                     $xLogo,
                     $yLogo,
                     DanfseLayout::cmToMm($logoLarguraCm),

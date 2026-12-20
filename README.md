@@ -72,6 +72,29 @@ API pode sofrer ajustes minor antes do `1.0.0`; ver [CHANGELOG](CHANGELOG.md).
 composer require mendesalexandre/php-nfse-nacional
 ```
 
+### Fontes do DANFSe com TCPDF 7
+
+O DANFSe é gerado com o TCPDF, aceito nas versões 6 e 7. A partir da 7 o TCPDF é uma
+fachada sobre o `tecnickcom/tc-lib-pdf` e as fontes **não vêm prontas**: são geradas na
+instalação em `vendor/tecnickcom/tc-lib-pdf-font/target/fonts/`. Sem elas a geração do PDF
+falha com `unable to read file: helvetica.json`.
+
+O Composer só executa scripts do projeto principal, então adicione ao `composer.json` do
+seu projeto:
+
+```json
+"scripts": {
+    "tc-lib-pdf-fonts": [
+        "[ ! -d vendor/tecnickcom/tc-lib-pdf-font ] || [ -f vendor/tecnickcom/tc-lib-pdf-font/target/fonts/core/helvetica.json ] || php vendor/tecnickcom/tc-lib-pdf-font/util/build_fonts.php"
+    ],
+    "post-install-cmd": ["@tc-lib-pdf-fonts"],
+    "post-update-cmd": ["@tc-lib-pdf-fonts"]
+}
+```
+
+Ou gere uma vez com `php vendor/tecnickcom/tc-lib-pdf-font/util/build_fonts.php`. Mais
+detalhes no [README do TCPDF](https://github.com/tecnickcom/TCPDF#migrating-font-assets).
+
 ## Uso rápido
 
 ```php

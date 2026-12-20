@@ -48,7 +48,7 @@ final class SanitizacaoTest extends TestCase
         $vazamentos = [];
         $docsRaiz = glob($raiz . '/*.md') ?: [];
         $diretorios = array_filter(
-            array_map(fn (string $d) => $raiz . '/' . $d, ['src', 'tests', 'examples']),
+            array_map(fn (string $d) => $raiz . '/' . $d, ['src', 'tests', 'examples', 'docs']),
             is_dir(...),
         );
 

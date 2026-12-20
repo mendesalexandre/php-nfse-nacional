@@ -141,7 +141,7 @@ final class DanfseLayoutV1 implements DanfseLayoutStrategy
         $logoPath = __DIR__ . '/../../../resources/assets/logo-nfse-horizontal.png';
         if (file_exists($logoPath)) {
             $this->pdf->Image(
-                $logoPath,
+                DanfseLayout::imagemParaPdf($logoPath),
                 DanfseLayout::cmToMm(self::COL_X[0]),
                 DanfseLayout::cmToMm($yIni),
                 DanfseLayout::cmToMm(3.50),
@@ -730,7 +730,7 @@ final class DanfseLayoutV1 implements DanfseLayoutStrategy
             if ($prefixo !== null) {
                 $this->setFonte(DanfseLayout::FONTE_TITULO, 'B', self::TAM_VALOR);
                 // Mede a largura exata do prefixo com a fonte bold
-                $larguraPrefixoMm = $this->pdf->GetStringWidth($prefixo . ' ');
+                $larguraPrefixoMm = (float) $this->pdf->GetStringWidth($prefixo . ' ');
                 $this->pdf->Cell($larguraPrefixoMm, 3.0, $prefixo . ' ', 0, 0, 'L');
             }
             $this->setFonte(DanfseLayout::FONTE_CONTEUDO, '', self::TAM_VALOR);
