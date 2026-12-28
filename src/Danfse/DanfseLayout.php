@@ -62,6 +62,9 @@ final class DanfseLayout
      */
     public const DATA_INICIO_DESTAQUE_IBSCBS = '2027-01-01';
 
+    /** Competência inicial para incluir IBS/CBS no valor total do DANFSe. */
+    public const DATA_INICIO_IBSCBS_NO_TOTAL = '2027-03-01';
+
     // ============ Dimensões da página (A4 retrato) ============
     public const PAGE_WIDTH_MM = 210.0;
     public const PAGE_HEIGHT_MM = 297.0;

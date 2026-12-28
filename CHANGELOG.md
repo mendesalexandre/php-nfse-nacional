@@ -5,6 +5,21 @@ versionamento conforme [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.52.1] — 2026-12-27
+
+### Corrigido
+
+- O valor total do DANFSe V2 usa o líquido (`vLiq`), sem acrescentar IBS/CBS,
+  até a competência de fevereiro de 2027. A partir de 01/03/2027, passa a
+  exibir o total autorizado (`vTotNF`). Os detalhes de IBS/CBS e os dados
+  do XML autorizado são preservados.
+
+### Validação
+
+- 558 testes e 8.089 asserções; PHPStan nível 8 sem erros.
+- Regressões para dezembro, janeiro, último dia de fevereiro, primeiro dia
+  de março e abril. Duas depreciações existentes no PHPUnit.
+
 ## [0.52.0] — 2026-12-20
 
 ### Adicionado

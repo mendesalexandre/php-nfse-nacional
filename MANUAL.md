@@ -671,7 +671,10 @@ $pdf = $nfse->danfseLocal($xmlAutorizado, $custom);
 > inclusive em 2026, conforme a NT 008 v1.03.01. O V1 legado mantém o corte
 > de competência em 2027. `true`/`false` controla os detalhes nos dois layouts;
 > os totais autorizados são preservados. Sem IBS/CBS na DPS, o total final do
-> V2 usa `vLiq`. Para operações 99, o V2 seleciona o DANFSe Especial e seus
+> V2 usa `vLiq`. No valor total do DANFSe V2, competências anteriores a
+> **01/03/2027** exibem `vLiq`, sem acrescentar IBS/CBS; a partir dessa data,
+> exibem o total autorizado (`vTotNF`). Os detalhes e o total informativo de
+> IBS/CBS continuam disponíveis. Para operações 99, o V2 seleciona o DANFSe Especial e seus
 > grupos específicos. Veja [a revisão das notas técnicas](docs/notas-tecnicas-2026.md).
 
 > **Logo institucional NFSe NÃO pode ser substituído** — é obrigatório no cabeçalho conforme item 2.2.4 da NT 008/2026. O logo do prestador é renderizado em espaço dedicado dentro do bloco PRESTADOR.

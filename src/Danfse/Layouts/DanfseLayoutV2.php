@@ -780,7 +780,14 @@ final class DanfseLayoutV2 implements DanfseLayoutStrategy
             sombreado: true);
         // NT 008 v1.03.01: sem IBSCBS no DPS, o parser usa vLiq no total final.
         $totalIbscbs = (float) ($v['total_ibscbs'] ?? 0.0);
-        $valorLiquidoMaisIbscbs = (float) ($v['valor_liquido_mais_ibscbs'] ?? 0.0);
+        // Até fevereiro/2027 o total exibido não inclui IBS/CBS.
+        // A partir de março, usa o total autorizado, sem recalcular tributos.
+        $competencia = (string) ($dados->identificacao['data_competencia'] ?? '');
+        $incluirIbsCbsNoTotal = $competencia !== ''
+            && $competencia >= DanfseLayout::DATA_INICIO_IBSCBS_NO_TOTAL;
+        $valorLiquidoMaisIbscbs = (float) ($incluirIbsCbsNoTotal
+            ? ($v['valor_liquido_mais_ibscbs'] ?? 0.0)
+            : ($v['valor_liquido'] ?? 0.0));
         $this->renderCelula(10.51, $this->cursorY, 5.09, $h, 'Total do IBS/CBS',
             DanfseLayout::formatarMoeda($totalIbscbs));
         $this->renderCelula(15.62, $this->cursorY, 5.09, $h, 'VALOR LÍQUIDO DA NFS-e + IBS/CBS',

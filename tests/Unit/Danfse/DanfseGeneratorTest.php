@@ -497,6 +497,34 @@ final class DanfseGeneratorTest extends TestCase
     // Destaque de IBS/CBS conforme NT 008 v1.03.01.
     // ================================================================
 
+    /** @return array<string, array{string, string}> */
+    public static function competenciasTotalIbsCbs(): array
+    {
+        return [
+            'dezembro' => ['2026-12-31', 'R$ 32,97'],
+            'janeiro' => ['2027-01-01', 'R$ 32,97'],
+            'fim de fevereiro' => ['2027-02-28', 'R$ 32,97'],
+            'inicio de março' => ['2027-03-01', 'R$ 35,87'],
+            'apos março' => ['2027-04-01', 'R$ 35,87'],
+        ];
+    }
+
+    #[DataProvider('competenciasTotalIbsCbs')]
+    public function test_total_inclui_ibscbs_somente_a_partir_de_marco_2027(string $competencia, string $esperado): void
+    {
+        $xml = str_replace('<dCompet>2026-01-15</dCompet>', '<dCompet>' . $competencia . '</dCompet>', $this->xmlAutorizado());
+        $xml = preg_replace('#<vTotNF>[^<]+</vTotNF>#', '<vTotNF>35.87</vTotNF>', $xml);
+        self::assertNotNull($xml);
+        $service = new \PhpNfseNacional\Services\DanfseService();
+        $texto = $this->textoDoPdf($service->gerarDoXml($xml));
+
+        self::assertSame($esperado, $this->valorNaColuna($texto, 'VALOR LÍQUIDO DA NFS-e + IBS/CBS'));
+        self::assertSame('R$ 32,97', $this->valorNaColuna($texto, 'VALOR LÍQUIDO DA NFS-e'));
+        self::assertSame('R$ 2,90', $this->valorNaColuna($texto, 'Total do IBS/CBS'));
+        // O XML autorizado e os dados do parser conservam os valores recebidos.
+        self::assertSame(35.87, $service->parser()->parse($xml)->valorTotal['valor_liquido_mais_ibscbs']);
+    }
+
     public function test_ibscbs_exibido_em_2026_conforme_nt008_10301(): void
     {
         $pdf = (new \PhpNfseNacional\Services\DanfseService())->gerarDoXml($this->xmlAutorizado());

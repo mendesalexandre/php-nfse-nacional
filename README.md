@@ -17,7 +17,7 @@ coisa com PHP 8.2+ e suporte a PSR-3/PSR-18.
 
 ## Status
 
-**Versão publicada: [v0.52.0](https://github.com/mendesalexandre/php-nfse-nacional/releases/tag/v0.52.0).**
+**Versão publicada: [v0.52.1](https://github.com/mendesalexandre/php-nfse-nacional/releases/tag/v0.52.1).**
 Requer PHP 8.2+ e TCPDF 7.
 
 Ciclo de vida da NFS-e completo: **emissão, consulta, cancelamento, substituição,
