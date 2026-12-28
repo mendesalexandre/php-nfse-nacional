@@ -5,6 +5,31 @@ versionamento conforme [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.52.2] — 2026-12-28
+
+### Corrigido
+
+- DANFSe V2 preserva a linha de PIS/COFINS até a competência de 28/02/2027,
+  acompanhando a prorrogação da transição. A supressão começa em março.
+- Orientações de IBS/CBS deixam de associar aceitação técnica sem o grupo
+  à dispensa fiscal e corrigem a descrição da classificação regular.
+
+### Adicionado
+
+- Guia de ativação explícita de IBS/CBS, configuração do leiaute 1.02,
+  calendário de transição e conferência das alíquotas na NFS-e autorizada.
+- Exemplo local `examples/gerar-dps-ibs-cbs.php [--ativar]`, sem envio.
+- Regressões de geração/XSD por situação do Simples e competência nos marcos
+  de janeiro, fevereiro e março de 2027. O default continua `false`, sem
+  ativação automática por regime ou data.
+
+### Validação
+
+- 581 testes e 8.194 asserções; PHPStan nível 8 sem erros.
+- Exemplo local conferido com envio de IBS/CBS ligado e desligado.
+- Duas depreciações existentes no PHPUnit. Alíquotas de 2027 ainda dependem
+  de conferência na SEFIN; nenhuma emissão externa realizada nesta alteração.
+
 ## [0.52.1] — 2026-12-27
 
 ### Corrigido

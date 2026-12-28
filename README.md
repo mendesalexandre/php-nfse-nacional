@@ -143,6 +143,15 @@ Locações residencial, comercial, com copropriedade e de bem móvel foram
 A **NT 010 (NFS-e Via)** e a **NT 011 (NFS-e Digi)** foram mapeadas e ainda não
 possuem módulos de emissão nesta biblioteca. Veja a [matriz de suporte e os resultados](docs/notas-tecnicas-2026.md).
 
+## Ativação de IBS/CBS
+
+O envio de IBS/CBS permanece **desativado por padrão**. Para habilitar por
+contribuinte, configure `incluirIbsCbs: true` em `Config` e informe os códigos
+fiscais da operação. Não há ativação automática na virada do ano; a ausência
+de rejeição não dispensa o preenchimento obrigatório.
+
+Veja o [guia de ativação, transição de 2027 e homologação](docs/ibs-cbs.md).
+
 ## Uso rápido
 
 ```php

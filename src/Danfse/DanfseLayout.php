@@ -42,9 +42,10 @@ final class DanfseLayout
      * Própria / COFINS - Débito Apuração Própria / Descrição Contrib.
      * Sociais - Retidas" (bloco TRIBUTAÇÃO FEDERAL) é impressa no DANFSe.
      * NFS-e com competência POSTERIOR a esta data não imprimem a linha —
-     * regra transitória da rampa da Reforma Tributária.
+     * Transição prorrogada até fevereiro pelo comunicado RFB/CGIBS de
+     * dezembro de 2026; veja docs/ibs-cbs.md.
      */
-    public const DATA_LIMITE_LINHA_PIS_COFINS = '2026-12-31';
+    public const DATA_LIMITE_LINHA_PIS_COFINS = '2027-02-28';
 
     /**
      * Data-limite (`dCompet`) a partir da qual o DETALHE do bloco

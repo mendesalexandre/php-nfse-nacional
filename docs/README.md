@@ -9,6 +9,8 @@ Portal de origem: <https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica
 
 - [`gerador-oficial-rfb.md`](gerador-oficial-rfb.md) — comparação do DANFSe local com o gerador oficial da RFB (diff, medidas, divergências).
 
+- [`ibs-cbs.md`](ibs-cbs.md) — ativação explícita, transição de 2027 e conferência em homologação.
+
 - [`leiaute-1.02.md`](leiaute-1.02.md) — configuração, escopo, limites e validação em homologação da NT 009.
 
 - [`indicador-operacao.md`](indicador-operacao.md) — tabela NBS → cIndOp (vigência, muda em 2026-12-01) e como atualizar.

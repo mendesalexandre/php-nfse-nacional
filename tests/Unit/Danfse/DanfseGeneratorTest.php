@@ -525,6 +525,20 @@ final class DanfseGeneratorTest extends TestCase
         self::assertSame(35.87, $service->parser()->parse($xml)->valorTotal['valor_liquido_mais_ibscbs']);
     }
 
+    #[DataProvider('competenciasTotalIbsCbs')]
+    public function test_linha_pis_cofins_preservada_ate_fevereiro_2027(string $competencia, string $total): void
+    {
+        $xml = str_replace('<dCompet>2026-01-15</dCompet>', '<dCompet>' . $competencia . '</dCompet>', $this->xmlAutorizado());
+        $texto = $this->textoDoPdf((new \PhpNfseNacional\Services\DanfseService())->gerarDoXml($xml));
+        if ($competencia <= '2027-02-28') {
+            self::assertStringContainsString('PIS - Débito Apuração Própria', $texto);
+            self::assertStringContainsString('COFINS - Débito Apuração Própria', $texto);
+        } else {
+            self::assertStringNotContainsString('PIS - Débito Apuração Própria', $texto);
+            self::assertStringNotContainsString('COFINS - Débito Apuração Própria', $texto);
+        }
+    }
+
     public function test_ibscbs_exibido_em_2026_conforme_nt008_10301(): void
     {
         $pdf = (new \PhpNfseNacional\Services\DanfseService())->gerarDoXml($this->xmlAutorizado());

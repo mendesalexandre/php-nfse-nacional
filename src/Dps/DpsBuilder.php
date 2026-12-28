@@ -713,9 +713,9 @@ final class DpsBuilder
     }
 
     /**
-     * Grupo IBSCBS — obrigatório no leiaute SefinNacional 1.6+ (Reforma
-     * Tributária). Pra prestadores de serviço puro sem retenção, default
-     * com valores que indicam "fora do escopo de IBS/CBS".
+     * Grupo IBSCBS, emitido quando Config::incluirIbsCbs está habilitado.
+     * A classificação padrão 000/000001 representa tributação regular;
+     * a aplicação deve informar a classificação aplicável à operação.
      */
     private function appendIBSCBS(DOMElement $infDPS, Servico $servico, Valores $valores): void
     {

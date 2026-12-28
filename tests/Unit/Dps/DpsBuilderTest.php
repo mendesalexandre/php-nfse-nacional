@@ -344,6 +344,46 @@ final class DpsBuilderTest extends TestCase
         self::assertStringNotContainsString('<IBSCBS>', $xml);
     }
 
+    /** @return iterable<string, array{string, \PhpNfseNacional\Enums\SituacaoSimplesNacional, bool}> */
+    public static function ativacaoIbsCbsEm2027(): iterable
+    {
+        foreach (['2027-01-01', '2027-02-28', '2027-03-01'] as $competencia) {
+            foreach (\PhpNfseNacional\Enums\SituacaoSimplesNacional::cases() as $regime) {
+                foreach ([false, true] as $ativar) {
+                    yield $competencia . '/' . $regime->name . '/' . (int) $ativar => [$competencia, $regime, $ativar];
+                }
+            }
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('ativacaoIbsCbsEm2027')]
+    public function test_ativacao_em_2027_permanece_explicita_independentemente_do_regime(
+        string $competencia,
+        \PhpNfseNacional\Enums\SituacaoSimplesNacional $regime,
+        bool $ativar,
+    ): void {
+        $base = $this->configPadrao()->prestador;
+        $prestador = new Prestador($base->cnpj, $base->inscricaoMunicipal, $base->razaoSocial,
+            $base->endereco, simplesNacional: $regime);
+        // No cenário desativado, omite o argumento para testar o default público.
+        $config = $ativar
+            ? new Config($prestador, Ambiente::Producao, incluirIbsCbs: true, leiaute: LeiauteDps::V1_02)
+            : new Config($prestador, Ambiente::Producao, leiaute: LeiauteDps::V1_02);
+        $data = new DateTimeImmutable($competencia . 'T12:00:00-03:00');
+        $xml = (new DpsBuilder($config))->build(
+            new Identificacao(numeroDps: 1, dataEmissao: $data, dataCompetencia: $data),
+            $this->tomadorPf(), $this->servico(), new Valores(100.00, 0.00, 0.00),
+        );
+        $dom = new DOMDocument();
+        self::assertTrue($dom->loadXML($xml));
+        $xpath = new DOMXPath($dom);
+        $xpath->registerNamespace('n', Config::NFSE_NAMESPACE);
+        self::assertSame($competencia, $xpath->evaluate('string(//n:dCompet)'));
+        self::assertSame((string) $regime->value, $xpath->evaluate('string(//n:opSimpNac)'));
+        self::assertSame($ativar ? 1 : 0, $xpath->query('//n:infDPS/n:IBSCBS')->length);
+        self::assertSame([], $this->errosXsd($xml, '1.02', 'DPS_v1.02.xsd'));
+    }
+
     public function test_inclui_IBSCBS_quando_toggle_ligado(): void
     {
         $endereco = new Endereco('Rua', '1', 'Centro', '01310100', '3550308', 'SP');

@@ -310,7 +310,7 @@ final class DanfseServiceTest extends TestCase
     public function test_pdf_mostra_linha_pis_cofins_com_competencia_ate_a_data_limite(): void
     {
         // Fixture tem dCompet=2026-01-15, antes de DATA_LIMITE_LINHA_PIS_COFINS
-        // (2026-12-31) — a linha "***" do Anexo I deve aparecer.
+        // (2027-02-28) — a linha "***" do Anexo I deve aparecer.
         $service = new DanfseService();
         $pdf = $service->gerarDoXml($this->xmlAutorizado());
 
@@ -331,7 +331,7 @@ final class DanfseServiceTest extends TestCase
         // Nota "***" do Anexo I (NT 008): competência posterior a
         // DATA_LIMITE_LINHA_PIS_COFINS não deve mais imprimir a linha —
         // regra transitória da rampa da Reforma Tributária.
-        $xml = str_replace('<dCompet>2026-01-15</dCompet>', '<dCompet>2027-01-15</dCompet>', $this->xmlAutorizado());
+        $xml = str_replace('<dCompet>2026-01-15</dCompet>', '<dCompet>2027-03-01</dCompet>', $this->xmlAutorizado());
 
         $service = new DanfseService();
         $pdf = $service->gerarDoXml($xml);

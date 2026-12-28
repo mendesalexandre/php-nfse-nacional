@@ -194,7 +194,7 @@ fim do construtor para preservar chamadas posicionais existentes.
 
 Imutável. Habilite `debugLogPayload: true` quando estiver investigando rejeição da SEFIN — o `SefinClient` vai logar o XML completo via PSR-3 no nível `debug`.
 
-> **`incluirIbsCbs` (Reforma Tributária):** default `false`. Quando `true`, inclui o bloco `<IBSCBS>` no DPS de envio. Validado em homologação que SEFIN aceita DPS com OU sem o bloco — quando ausente, o IBSCBS também não aparece na resposta autorizada (opt-in pelo emissor). A Reforma está em rampa de subida (alíquotas simbólicas em 2026: IBS UF 0.10%, IBS Mun 0%, CBS 0.90%); deixe `false` enquanto não for obrigatório. Independente desse toggle, o DANFSe local SEMPRE renderiza IBS/CBS se vier no XML autorizado.
+> **`incluirIbsCbs` (Reforma Tributária):** permanece `false` por padrão, sem ativação automática por data ou regime. Ative com `incluirIbsCbs: true` quando aplicável ao contribuinte. Aceitação técnica de XML sem o grupo não significa dispensa legal. Consulte o [guia de ativação e homologação](docs/ibs-cbs.md), incluindo a transição de janeiro a março de 2027.
 
 > **`leiaute` (NT 009):** `new Config($prestador, ambiente: Ambiente::Producao, leiaute: LeiauteDps::V1_02)` gera DPS e pedidos de evento com `versao="1.02"` e usa `https://sefin.nfse.gov.br/v2`. O padrão de produção continua 1.01 durante a convivência oficial. A API v2 aceita apenas XML 1.02; os serviços ADN de contribuinte e parâmetros municipais usam suas rotas próprias. Para comércio exterior na 1.02, passe `valorServicoMoeda: null` e, quando aplicável, os novos campos `numeroFatura`, `valorFatura`, `numeroDuimp`, `numeroDue` e `numeroContratoCambio` no DTO `ComercioExterior`. Desde a v0.51.0, os novos grupos estão expostos nos [DTOs RTC](docs/dtos-rtc.md).
 
@@ -1142,11 +1142,10 @@ final class Valores
 
 > **Grupo `<IBSCBS>` (v0.21.0+) — Reforma Tributária, opt-in.** Só é
 > emitido no DPS quando `Config::incluirIbsCbs = true` (default `false`).
-> **Atenção:** ativar isso faz o SEFIN **calcular e somar IBS/CBS real**
-> em cima do valor da nota (não é só um campo declaratório) — em 2026
-> (ano de teste, art. 130 ADCT) isso pode inflar o total exibido sem que
-> o prestador tenha cobrado esse valor do cliente. Confirme com seu
-> contador antes de ligar em produção.
+> A DPS informa a classificação da operação; alíquotas e valores apurados
+> são lidos da NFS-e autorizada pela SEFIN. O DANFSe V2 mantém o líquido
+> no total até fevereiro de 2027 e usa `vTotNF` a partir de março.
+> Veja o [guia de ativação](docs/ibs-cbs.md) antes de configurar o emissor.
 >
 > - `$cstIbsCbs`/`$cClassTrib` — default `'000'`/`'000001'` = Tributação
 >   Regular. O SDK valida o formato (3/6 dígitos) **e** a consistência

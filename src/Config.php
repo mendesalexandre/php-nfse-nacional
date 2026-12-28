@@ -54,13 +54,14 @@ final class Config
         /**
          * Se true, inclui o bloco <IBSCBS> no DPS de envio (Reforma Tributária).
          *
-         * Default false: a SEFIN aceita DPS sem IBSCBS hoje (a Reforma está em
-         * rampa de subida, alíquotas simbólicas em 2026). Quando virar
-         * obrigatório (provável a partir de 2027/2028), basta passar true.
+         * Default false por compatibilidade. A aplicação deve ativar explicitamente
+         * conforme o regime, a operação e o cronograma fiscal do contribuinte.
+         * A aceitação de XML sem o grupo não representa dispensa da obrigação.
+         * Não há ativação automática por data ou regime.
          *
-         * Independente desse toggle, o DANFSe local SEMPRE renderiza IBS/CBS
-         * se vier no XML autorizado pelo SEFIN — quem renderiza é o ADN/SEFIN,
-         * não o emissor.
+         * Alíquotas e valores apurados são recebidos no XML autorizado da SEFIN.
+         * O DANFSe usa esses dados e suas regras de apresentação, independentemente
+         * desta opção de envio. Veja docs/ibs-cbs.md para ativação e homologação.
          */
         public readonly bool $incluirIbsCbs = false,
         /**
